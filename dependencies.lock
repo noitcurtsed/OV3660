@@ -35,15 +35,15 @@ dependencies:
     - esp32c61
     version: 1.7.0
   espressif/esp_sccb_intf:
-    component_hash: c071b189e49f40940722aea01a5489f873385cc39cd5b14012341135b85d1a9d
+    component_hash: fcf118cd29a1caaf3b09bacd99975bc035c996b470474dfb950202c16e06d7b5
     dependencies:
     - name: idf
       require: private
       version: '>=5.3'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
-    version: 0.0.8
+    version: 1.0.0
   idf:
     source:
       type: idf
@@ -60,8 +60,9 @@ dependencies:
     version: '*'
 direct_dependencies:
 - espressif/esp_cam_sensor
+- espressif/esp_sccb_intf
 - idf
 - sensor_init
-manifest_hash: 88471b1203d67457fa034d59986a17db7f23a346bac725d8ef22b01f0de11406
+manifest_hash: 39f1b0acdd3498538dd9b954f055867c5c1c816f916766902150ba2b452137c3
 target: esp32s3
 version: 2.0.0

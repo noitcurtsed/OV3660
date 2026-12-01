@@ -8,6 +8,7 @@
 
 #include "driver/i2c_master.h"
 #include "esp_cam_sensor.h"
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,7 +39,11 @@ typedef struct {
  * @param[in]  sensor_config         Camera sensor configuration
  * @param[out] out_sensor_handle     Camera sensor handle
  */
-void example_sensor_init(example_sensor_config_t *sensor_config, example_sensor_handle_t *out_sensor_handle);
+/**
+ * @return ESP_OK when the sensor is streaming. ESP_ERR_NOT_FOUND when an
+ *         HM0360 is selected and the chip id is not 0x0360.
+ */
+esp_err_t example_sensor_init(example_sensor_config_t *sensor_config, example_sensor_handle_t *out_sensor_handle);
 
 /**
  * @brief SCCB Interface and Sensor Deinit

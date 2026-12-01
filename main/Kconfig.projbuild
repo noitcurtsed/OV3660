@@ -18,10 +18,86 @@ menu "Example Configuration"
             bool "OV5640"
             select CAMERA_OV5640
             select CAMERA_OV5640_AUTO_DETECT_DVP_INTERFACE_SENSOR
+
+        config EXAMPLE_CAMERA_SENSOR_HM0360
+            bool "HM0360 (Bayer RAW8)"
+            help
+                Himax HM0360 on the ESP32-S3-EYE DVP header. The sensor streams
+                8-bit Bayer, not RGB565. Firmware checks chip id 0x0360, captures
+                one frame, and writes it on the console.
     endchoice
+
+    choice EXAMPLE_HM0360_RES
+        prompt "HM0360 resolution"
+        depends on EXAMPLE_CAMERA_SENSOR_HM0360
+        default EXAMPLE_HM0360_RES_VGA
+        help
+            Full 640x480 VGA window or 2x subsampled 320x240 QVGA.
+
+        config EXAMPLE_HM0360_RES_VGA
+            bool "VGA (640x480)"
+        config EXAMPLE_HM0360_RES_QVGA
+            bool "QVGA (320x240)"
+    endchoice
+
+    config EXAMPLE_HM0360_CLIP_MS
+        int "HM0360 video clip duration in ms (0 = single still frame)"
+        depends on EXAMPLE_CAMERA_SENSOR_HM0360
+        range 0 5000
+        default 2000
+        help
+            When > 0, buffers frames in PSRAM for the given duration (up to
+            available PSRAM) and streams the clip over console as HM0360_CLIP.
+            When 0, captures a single still frame as HM0360.
+
+    config EXAMPLE_HM0360_POWER_BENCH
+        bool "HM0360 continuous streaming power-benchmark mode (serial register console)"
+        depends on EXAMPLE_CAMERA_SENSOR_HM0360
+        default n
+        help
+            Streams continuously without dumping frames to USB, printing FPS and
+            accepting serial register commands (W xxxx yy, R xxxx, U, S) for live
+            PPK2 power profiling.
+
+    config EXAMPLE_HM0360_TEST_PATTERN
+        bool "HM0360 test pattern (instead of lens)"
+        depends on EXAMPLE_CAMERA_SENSOR_HM0360
+        default n
+        help
+            Drive a datasheet test pattern via register 0x0601 and turn AE off.
+            Walking 1's is best for checking whether every DVP data bit toggles.
+
+    choice EXAMPLE_HM0360_TEST_PATTERN_MODE
+        prompt "HM0360 test pattern mode"
+        depends on EXAMPLE_HM0360_TEST_PATTERN
+        default EXAMPLE_HM0360_TP_WALKING1
+        help
+            Datasheet Figure 4.2 / register 0x0601[6:4].
+
+        config EXAMPLE_HM0360_TP_COLOR_BAR
+            bool "Color bar"
+        config EXAMPLE_HM0360_TP_FADE_GREY
+            bool "Fade to grey color bar"
+        config EXAMPLE_HM0360_TP_WALKING1
+            bool "Walking 1's (bit walk)"
+        config EXAMPLE_HM0360_TP_SOLID
+            bool "Solid pattern"
+        config EXAMPLE_HM0360_TP_PN9
+            bool "PN9"
+    endchoice
+
+    config EXAMPLE_HM0360_TEST_PATTERN_SEL
+        int
+        depends on EXAMPLE_HM0360_TEST_PATTERN
+        default 0 if EXAMPLE_HM0360_TP_COLOR_BAR
+        default 1 if EXAMPLE_HM0360_TP_FADE_GREY
+        default 2 if EXAMPLE_HM0360_TP_WALKING1
+        default 3 if EXAMPLE_HM0360_TP_SOLID
+        default 4 if EXAMPLE_HM0360_TP_PN9
 
     config EXAMPLE_ENABLE_LCD
         bool "Enable SPI LCD output (ST7789 on ESP32-S3-EYE sub-board)"
+        depends on !EXAMPLE_CAMERA_SENSOR_HM0360
         default n
         help
             Disable this if your kit has no LCD, a different controller, or different wiring.
@@ -67,6 +143,8 @@ menu "Example Configuration"
 
     config EXAMPLE_CAM_HRES
         int
+        default 640 if EXAMPLE_CAMERA_SENSOR_HM0360 && EXAMPLE_HM0360_RES_VGA
+        default 320 if EXAMPLE_CAMERA_SENSOR_HM0360
         default 320 if EXAMPLE_CAMERA_SENSOR_OV5640
         default 640 if EXAMPLE_CAM_HRES_640
         default 240 if EXAMPLE_CAM_HRES_240
@@ -85,6 +163,8 @@ menu "Example Configuration"
 
     config EXAMPLE_CAM_VRES
         int
+        default 480 if EXAMPLE_CAMERA_SENSOR_HM0360 && EXAMPLE_HM0360_RES_VGA
+        default 240 if EXAMPLE_CAMERA_SENSOR_HM0360
         default 240 if EXAMPLE_CAMERA_SENSOR_OV5640
         default 480 if EXAMPLE_CAM_VRES_480
         default 240 if EXAMPLE_CAM_VRES_240

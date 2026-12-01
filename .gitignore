@@ -79,3 +79,12 @@ Desktop.ini
 *.workspace # General workspace files, can be from various tools
 *.suo       # Visual Studio Solution User Options
 *.sln.docstates # Visual Studio
+
+# Local camera capture & power-sweep artifacts
+*.avi
+*.raw
+*.ppm
+*_frame*.png
+*_grid.png
+power_sweep.png
+
