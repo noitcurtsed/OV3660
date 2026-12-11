@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tie-Clip / Collar Body-Cam — Enclosure, Mechanical Assembly &amp; 1-Button UX Report</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #faf5ff;
+    --slate: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .container { max-width: 1140px; margin: 0 auto; }
+
+  header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #065f46 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  }
+  header .eyebrow {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #6ee7b7;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #cbd5e1; max-width: 900px; font-size: 15px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; font-size: 12.5px; color: #e2e8f0; }
+  .meta-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .kpi .label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 4px; }
+  .kpi .sub { font-size: 13px; color: var(--muted); }
+  .kpi.green .value { color: var(--green); }
+  .kpi.blue .value { color: var(--accent); }
+  .kpi.purple .value { color: var(--purple); }
+  .kpi.amber .value { color: var(--amber); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  section h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+  section .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  h3 { margin: 20px 0 10px; font-size: 15px; color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    background: #f1f5f9;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.winner { background: var(--green-soft); font-weight: 600; }
+  tr.highlight { background: var(--accent-soft); font-weight: 600; }
+  tr.subtle { background: #f8fafc; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.pass { background: #d1fae5; color: #065f46; }
+  .badge.blue { background: #dbeafe; color: #1e40af; }
+  .badge.amber { background: #fef3c7; color: #92400e; }
+  .badge.purple { background: #ede9fe; color: #5b21b6; }
+  .badge.gray { background: #e2e8f0; color: #334155; }
+
+  .callout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .callout {
+    border-radius: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .callout.green { background: var(--green-soft); border-left-color: var(--green); }
+  .callout.amber { background: var(--amber-soft); border-left-color: var(--amber); }
+  .callout.purple { background: var(--purple-soft); border-left-color: var(--purple); }
+  .callout.red { background: var(--red-soft); border-left-color: var(--red); }
+  .callout.gray { background: #f8fafc; border-left-color: var(--slate); }
+  .callout h4 { margin: 0 0 6px; font-size: 14px; }
+  .callout p { margin: 0; font-size: 13.5px; color: #1e293b; }
+
+  .svg-wrap {
+    margin: 14px 0 8px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fcfdff;
+    overflow-x: auto;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .step {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #f8fafc;
+  }
+  .step .num {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .step h4 { margin: 0 0 4px; font-size: 13.5px; }
+  .step p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+  footer {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">Industrial Design, Mechanical &amp; UX Blueprint · December 2026</div>
+    <h1>Collar / Tie-Clip Body-Cam — Enclosure, Assembly &amp; 1-Button UX Report</h1>
+    <p>Ultra-slim 2-piece structural clamshell design (no internal chassis) engineered for both <strong>vertical shirt-collar</strong> and <strong>horizontal tie-clip</strong> wear, featuring a clean RF antenna top cap, hidden bottom USB-C, stamped <code>301</code> stainless spring clip, zero-rattle luxury metal button, and conflict-free 1-button UX.</p>
+    <div class="meta-row">
+      <span class="meta-pill">Target Outer Size: ~13.2 × 55 × 10.2 mm</span>
+      <span class="meta-pill">Housing: UL 94 V-0 PC/ABS Clamshell</span>
+      <span class="meta-pill">Clip: Stamped 0.5 mm 301 Stainless</span>
+      <span class="meta-pill">Haptics: Optional (Omitted by Default)</span>
+    </div>
+  </header>
+
+  <!-- EXECUTIVE KPI SUMMARY -->
+  <div class="kpi-grid">
+    <div class="kpi green">
+      <div class="label">Outer Body Dimensions</div>
+      <div class="value">13.2 × 55 × 10.2 mm</div>
+      <div class="sub">Houses <code>10.5 × 50 mm</code> PCB + <code>10 × 40 × 4 mm</code> LiPo</div>
+    </div>
+    <div class="kpi blue">
+      <div class="label">Mechanical BOM (@ 1k)</div>
+      <div class="value">$2.00 – $3.50</div>
+      <div class="sub">2-piece shell, stamped clip, metal button cap, glass &amp; gaskets</div>
+    </div>
+    <div class="kpi purple">
+      <div class="label">Button Feel Target</div>
+      <div class="value">2.2 – 2.6 N</div>
+      <div class="sub">CNC metal cap + silicone pre-load boot + crisp 0.22 mm dome</div>
+    </div>
+    <div class="kpi amber">
+      <div class="label">Tooling NRE (Bridge)</div>
+      <div class="value">$5.5k – $9.5k</div>
+      <div class="sub">Family injection mold + clip die (MJF 3D print = $0 NRE for betas)</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: ENCLOSURE GEOMETRY & VERTICAL COLLAR LAYOUT -->
+  <section>
+    <h2>1. Enclosure Architecture: Structural 2-Piece Clamshell (No Chassis)</h2>
+    <p class="lead"><strong>Skip any internal metal chassis</strong>—at tie-clip scale a mid-frame wastes 1.5–2.5 mm of thickness. Instead, use a <strong>2-piece injection-molded <code>UL 94 V-0</code> PC/ABS clamshell</strong> where the rear shell directly locates the PCB and cradles the battery, and a <strong>separate stamped <code>301</code> stainless spring clip</strong> attaches 11 mm below the top cap.</p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 960 390" width="100%" style="max-width:960px;display:block;margin:0 auto;font-family:-apple-system,Segoe UI,sans-serif;">
+        <!-- LEFT PANEL: FRONT VIEW -->
+        <text x="195" y="22" font-size="13" font-weight="800" fill="#0f172a" text-anchor="middle">FRONT VIEW (Vertical Collar Wear)</text>
+        <!-- Outer Shell -->
+        <rect x="135" y="40" width="120" height="310" rx="22" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+        <!-- Antenna Zone 0-9mm -->
+        <rect x="145" y="50" width="100" height="44" rx="12" fill="#334155" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <text x="195" y="69" font-size="10" font-weight="700" fill="#fde68a" text-anchor="middle">2.4 GHz Chip Ant</text>
+        <text x="195" y="83" font-size="8.5" fill="#cbd5e1" text-anchor="middle">(Pure plastic tip)</text>
+
+        <!-- Mic #1 top pinhole -->
+        <circle cx="195" cy="102" r="4" fill="#10b981" stroke="#fff" stroke-width="1.2"/>
+        <line x1="199" y1="102" x2="274" y2="102" stroke="#059669" stroke-width="1.2"/>
+        <text x="278" y="106" font-size="10" font-weight="700" fill="#059669">Mic #1 (faces up toward chin)</text>
+
+        <!-- Camera Lens Window -->
+        <rect x="163" y="116" width="64" height="58" rx="12" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+        <circle cx="195" cy="145" r="19" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <circle cx="195" cy="145" r="8" fill="#0284c7"/>
+        <line x1="227" y1="145" x2="274" y2="145" stroke="#0284c7" stroke-width="1.2"/>
+        <text x="278" y="143" font-size="10" font-weight="700" fill="#0369a1">HM0360 Lens (11–18 mm)</text>
+        <text x="278" y="156" font-size="9" fill="#475569">Flush AR glass, clears collar rim</text>
+
+        <!-- Luxury Metal Button Cap -->
+        <circle cx="195" cy="232" r="24" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="195" cy="232" r="16" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="195" y="235" font-size="8.5" font-weight="800" fill="#0f172a" text-anchor="middle">BTN</text>
+        <line x1="219" y1="232" x2="274" y2="232" stroke="#475569" stroke-width="1.2"/>
+        <text x="278" y="229" font-size="10" font-weight="700" fill="#0f172a">Concave Metal Button (Ø6 mm)</text>
+        <text x="278" y="242" font-size="9" fill="#475569">Blind-locatable thumb pinch zone</text>
+
+        <!-- RGB LED Light-Pipe -->
+        <circle cx="195" cy="272" r="4.5" fill="#22c55e" stroke="#fff" stroke-width="1.2"/>
+        <line x1="199" y1="272" x2="274" y2="272" stroke="#16a34a" stroke-width="1.2"/>
+        <text x="278" y="276" font-size="10" font-weight="700" fill="#15803d">0404 RGB LED Light-Pipe</text>
+
+        <!-- Mic #2 bottom pinhole -->
+        <circle cx="195" cy="306" r="4" fill="#10b981" stroke="#fff" stroke-width="1.2"/>
+        <line x1="199" y1="306" x2="274" y2="306" stroke="#059669" stroke-width="1.2"/>
+        <text x="278" y="310" font-size="10" font-weight="700" fill="#059669">Mic #2 (~36 mm stereo baseline)</text>
+
+        <!-- Bottom USB-C hidden -->
+        <rect x="171" y="344" width="48" height="10" rx="3" fill="#64748b"/>
+        <line x1="219" y1="349" x2="274" y2="349" stroke="#334155" stroke-width="1.2"/>
+        <text x="278" y="353" font-size="10" font-weight="700" fill="#0f172a">Hidden Bottom USB-C Port</text>
+
+        <!-- Dimension callout on far left -->
+        <line x1="110" y1="40" x2="110" y2="350" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="104" y1="40" x2="116" y2="40" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="104" y1="350" x2="116" y2="350" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="98" y="198" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle" transform="rotate(-90 98 198)">~55 mm Total Length</text>
+
+        <!-- RIGHT PANEL: SIDE CROSS-SECTION ON SHIRT COLLAR -->
+        <text x="680" y="22" font-size="13" font-weight="800" fill="#0f172a" text-anchor="middle">SIDE CROSS-SECTION (Mounted on Collar)</text>
+
+        <!-- Body enclosure side profile -->
+        <rect x="570" y="40" width="90" height="310" rx="14" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.5"/>
+        <!-- Front shell wall -->
+        <rect x="570" y="40" width="10" height="310" rx="4" fill="#334155"/>
+        <!-- Rear shell wall -->
+        <rect x="650" y="40" width="10" height="310" rx="4" fill="#334155"/>
+
+        <!-- PCB inside -->
+        <rect x="596" y="48" width="8" height="292" fill="#15803d"/>
+        <text x="600" y="372" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">0.8 mm PCB</text>
+
+        <!-- Antenna clear top -->
+        <rect x="582" y="50" width="66" height="44" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="615" y="75" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle">RF Clear</text>
+
+        <!-- Lens protrusion flush -->
+        <rect x="568" y="124" width="28" height="40" rx="3" fill="#0284c7"/>
+        <text x="582" y="148" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle">Lens</text>
+
+        <!-- Stick Battery low CG -->
+        <rect x="614" y="112" width="32" height="222" rx="4" fill="#1e293b"/>
+        <text x="630" y="225" font-size="9" font-weight="700" fill="#f8fafc" text-anchor="middle" transform="rotate(-90 630 225)">10×40×4.0 mm LiPo (Low CG)</text>
+
+        <!-- Button bump on front -->
+        <rect x="564" y="218" width="12" height="28" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>
+
+        <!-- Shirt Collar Fabric -->
+        <rect x="664" y="114" width="14" height="240" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="4,2"/>
+        <text x="671" y="245" font-size="8.5" font-weight="700" fill="#1e40af" text-anchor="middle" transform="rotate(-90 671 245)">Shirt Collar Fabric</text>
+
+        <!-- Stamped 301 SS Spring Clip starting 11mm down! -->
+        <path d="M 660 108 L 688 108 Q 696 108 696 118 L 696 292 Q 696 306 708 314" fill="none" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+
+        <!-- Annotations on right side -->
+        <line x1="654" y1="72" x2="725" y2="72" stroke="#d97706" stroke-width="1.2"/>
+        <text x="730" y="68" font-size="10" font-weight="700" fill="#92400e">0–11 mm: Zero metal!</text>
+        <text x="730" y="81" font-size="9" fill="#475569">Antenna sits above clip &amp; collar</text>
+
+        <line x1="696" y1="112" x2="725" y2="112" stroke="#334155" stroke-width="1.2"/>
+        <text x="730" y="110" font-size="10" font-weight="700" fill="#0f172a">Clip hinge starts 11 mm down</text>
+        <text x="730" y="123" font-size="9" fill="#475569">Collar stops below RF tip &amp; Mic #1</text>
+
+        <line x1="698" y1="215" x2="725" y2="215" stroke="#475569" stroke-width="1.2"/>
+        <text x="730" y="213" font-size="10" font-weight="700" fill="#0f172a">Stamped 0.5 mm 301 SS Clip</text>
+        <text x="730" y="226" font-size="9" fill="#475569">34 mm spring arm · tumbled edges</text>
+        <text x="730" y="239" font-size="9" fill="#475569">90° mount option for tie vs. collar</text>
+
+        <line x1="654" y1="334" x2="725" y2="334" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="730" y="331" font-size="10" font-weight="700" fill="#0f172a">Low Battery CG + Bottom USB-C</text>
+        <text x="730" y="344" font-size="9" fill="#475569">Hangs flat on thin tees; rain-proof port</text>
+
+        <!-- Thickness callout bottom -->
+        <line x1="570" y1="364" x2="660" y2="364" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="615" y="384" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">~10.2 mm body</text>
+      </svg>
+    </div>
+
+    <div class="callout-grid">
+      <div class="callout green">
+        <h4>Why Separate Stamped Metal Clip &gt; One-Piece Metal Backplate</h4>
+        <p><strong>1. RF cleanliness:</strong> Metal behind the top 0–9 mm detunes the 2.4 GHz chip antenna. <strong>2. Spring temper:</strong> A clip needs full-hard <code>0.4–0.5 mm 301</code> stainless steel, which can't easily form a deep ultrasonic-welded housing. <strong>3. UL 62368-1 insulation:</strong> Plastic rear shell isolates the LiPo pouch automatically. <strong>4. Modularity:</strong> A recessed rear mounting boss lets you offer a 90° rotatable tie/collar clip or magnetic mount using the same camera body.</p>
+      </div>
+      <div class="callout amber">
+        <h4>Clip Manufacturing: Stamped &amp; Formed (Never CNC'd)</h4>
+        <p>Thin <code>0.5 mm</code> spring steel chatters on a CNC and costs $10–$20+/unit. Use <strong>laser-cut + bending jig</strong> for 10–200 prototypes (<code>$200–$400</code> NRE, <code>$1.50–$2.50/unit</code>), then switch to a <strong>progressive stamping die</strong> at 1k–10k+ volume (<code>$1.5k–$3k</code> NRE, <strong><code>$0.25–$0.60/unit</code></strong>) with barrel-tumbled edges and matte PVD finish so it never snags silk ties.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: THICKNESS STACKUP & FACTORY ASSEMBLY -->
+  <section>
+    <h2>2. Z-Height Stackup &amp; SMT vs. Post-Reflow Assembly</h2>
+    <p class="lead"><strong>~95% of the electronics are automated double-sided SMT reflow.</strong> Only two items attach after reflow: the <code>HM0360</code> camera module (plugs into a micro BTB connector) and the stick LiPo pouch (wires hand-soldered to PCB pads in production).</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%;">Component / Layer</th>
+          <th style="width:20%;">Attachment Method</th>
+          <th class="num" style="width:14%;">Z-Height</th>
+          <th style="width:42%;">DFM &amp; Reliability Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Front Shell (<code>UL 94 V-0</code> PC/ABS)</strong></td>
+          <td>Injection molded</td>
+          <td class="num">1.0 mm</td>
+          <td>Holds flush AR glass lens window, light-pipe, mic meshes, and button bezel.</td>
+        </tr>
+        <tr>
+          <td><strong>ICs, Mics, LED, Button, USB-C</strong></td>
+          <td><span class="badge pass">Direct SMT Reflow</span></td>
+          <td class="num">2.2 mm (front)</td>
+          <td>USB-C uses 4× through-hole shield pegs for drop strength. <strong>Use no-clean flux / NO ultrasonic wash</strong> to protect MEMS mic ports.</td>
+        </tr>
+        <tr>
+          <td><strong>4-Layer FR4 PCB (ENIG)</strong></td>
+          <td><code>10.5 × 50 mm</code></td>
+          <td class="num">0.8 mm</td>
+          <td>Rigid rear-shell boss supports PCB directly behind tactile dome switch.</td>
+        </tr>
+        <tr>
+          <td><strong>Back-Side PMICs, IMU, Mics</strong></td>
+          <td><span class="badge pass">Direct SMT Reflow</span></td>
+          <td class="num">1.4 mm (back)</td>
+          <td>Bottom-port mics sit on back side, listening out front via Ø0.9 mm PCB holes.</td>
+        </tr>
+        <tr>
+          <td><strong><code>HM0360</code> Camera Module</strong></td>
+          <td><span class="badge blue">BTB Socket (Post-SMT)</span></td>
+          <td class="num">*(sits in front cutout)*</td>
+          <td><strong>Never reflow a camera</strong> (250 °C melts lens barrel). Use a compact <strong><code>6×3 mm</code> BTB plug</strong> (Hirose <code>DF40</code>/<code>BM28</code>, 0.8 mm mated) — standard 24-pin 0.5 mm FPC sockets (~14 mm) are too wide for a 10.5 mm PCB!</td>
+        </tr>
+        <tr>
+          <td><strong>Stick LiPo (`401040`, 100–120 mAh)</strong></td>
+          <td><span class="badge amber">Solder Pads (Post-SMT)</span></td>
+          <td class="num">4.0 + 0.3 mm</td>
+          <td>Direct-solder 30 AWG leads to PCB pads + UV strain-relief glue (saves ~1.6 mm vs. JST plug). Leave <strong>0.3–0.4 mm swelling foam gap</strong>. <em>(Put a Molex Pico-EZmate connector on Rev 1 EVB for easy PPK2 testing.)</em></td>
+        </tr>
+        <tr>
+          <td><strong>Rear Shell (<code>UL 94 V-0</code> PC/ABS)</strong></td>
+          <td>Ultrasonic weld seam</td>
+          <td class="num">1.0 mm</td>
+          <td>Recessed battery pocket + alignment pins + stamped clip attachment bosses.</td>
+        </tr>
+        <tr class="winner">
+          <td colspan="2">TOTAL FINISHED BODY THICKNESS (Excluding External Clip Arm)</td>
+          <td class="num">~10.2 – 10.7 mm</td>
+          <td>Comparable to a slim clip-on wireless mic; ~14–15 g finished weight.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Clean 4-Step Factory Final Assembly Flow</h3>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h4>Double-Sided SMT Line</h4>
+        <p>Reflow all ICs, passives, bottom-port mics, 0404 RGB LED, SMT dome button, USB-C, and camera BTB socket (no-clean flux).</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h4>Pogo-Pin Flash &amp; QC Test</h4>
+        <p>Drop bare PCBA onto test jig → flash <code>HX6538</code> + <code>ESP32-C3</code>, verify RF power, IMU <code>FSYNC</code>, mic audio, and standby current.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h4>Camera Snap + Battery Solder</h4>
+        <p>Snap <code>HM0360</code> BTB plug with lens light-gasket; solder 2 LiPo leads to <code>VBAT/GND</code> pads; tap 5 V USB-C to wake <code>BQ2970</code>.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h4>Clamshell Close &amp; Clip Attach</h4>
+        <p>Seat PCBA + battery in rear shell → close front shell (compresses mic gaskets &amp; button boot) → ultrasonic weld → attach <code>301</code> SS clip.</p>
+      </div>
+    </div>
+
+    <h3>Enclosure &amp; Mechanical Cost Estimate (Prototypes vs. 1,000 Units)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Mechanical Part</th>
+          <th>Prototype (20–100 units)</th>
+          <th>Production (1,000 units)</th>
+          <th class="num">1k Unit Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Front + Rear Shells (`UL 94 V-0` PC/ABS)</strong></td>
+          <td>MJF PA12 Nylon 3D print ($0 NRE, ~$6–$8/set)</td>
+          <td>Bridge family injection mold (<code>$4k–$7k</code> NRE)</td>
+          <td class="num">$0.60 – $1.20</td>
+        </tr>
+        <tr>
+          <td><strong>Spring Clip (`0.5 mm 301` SS + PVD)</strong></td>
+          <td>Laser-cut + bend jig (<code>$200–$400</code> NRE)</td>
+          <td>Stamped &amp; formed die (<code>$1.5k–$3k</code> NRE)</td>
+          <td class="num">$0.40 – $0.80</td>
+        </tr>
+        <tr>
+          <td><strong>Luxury Button Cap + Silicone Boot</strong></td>
+          <td>CNC Al cap + cast silicone (~$2.50/set)</td>
+          <td>Swiss-turned Al/SS cap + molded boot</td>
+          <td class="num">$0.60 – $0.85</td>
+        </tr>
+        <tr>
+          <td><strong>AR Lens Glass, Mic Gaskets, IP57 Mesh, Light Pipe</strong></td>
+          <td>Die-cut sample kit (~$1.50/set)</td>
+          <td>Die-cut tape &amp; glass strips</td>
+          <td class="num">$0.40 – $0.65</td>
+        </tr>
+        <tr class="winner">
+          <td colspan="3">TOTAL MECHANICAL ENCLOSURE BOM (@ 1,000 Units)</td>
+          <td class="num">$2.00 – $3.50 / unit</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 3: LUXURY BUTTON STACKUP -->
+  <section>
+    <h2>3. Luxury Tactile Button Stackup (Zero Rattle, Camera-Grade Snap)</h2>
+    <p class="lead">Cheap wearable buttons rattle and feel mushy because of air gaps and flexing PCBs. A <strong>concave metal cap + pre-loaded silicone membrane + <code>2.4 N</code> damped metal dome + rigid rear PCB boss</strong> creates an unmistakable watch-pusher feel for ~$0.85 BOM—without needing a bulky vibration motor.</p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 860 235" width="100%" style="max-width:860px;display:block;margin:0 auto;font-family:-apple-system,Segoe UI,sans-serif;">
+        <!-- Concave CNC Metal Button Cap -->
+        <path d="M 325 32 Q 415 44 505 32 L 505 64 L 520 64 L 520 76 L 310 76 L 310 64 L 325 64 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <text x="415" y="57" font-size="11" font-weight="800" fill="#0f172a" text-anchor="middle">CNC Anodized Al / PVD SS Cap (Ø6 mm)</text>
+        <text x="680" y="45" font-size="10.5" font-weight="700" fill="#0f172a">Subtle concave thumb dish</text>
+        <text x="680" y="59" font-size="9.5" fill="#475569">Cool to touch · blind-locatable on collar</text>
+        <line x1="510" y1="48" x2="672" y2="48" stroke="#64748b" stroke-width="1.2"/>
+
+        <!-- Front Enclosure Bezel Wall -->
+        <rect x="80" y="52" width="236" height="24" rx="4" fill="#334155"/>
+        <rect x="514" y="52" width="246" height="24" rx="4" fill="#334155"/>
+        <text x="198" y="68" font-size="10.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Front Shell Wall (0.15 mm tight bezel gap)</text>
+
+        <!-- Molded Silicone Pre-Load Boot -->
+        <path d="M 270 76 L 318 76 L 335 104 L 495 104 L 512 76 L 560 76 L 560 88 L 520 88 L 502 118 L 328 118 L 310 88 L 270 88 Z" fill="#059669" opacity="0.88"/>
+        <rect x="400" y="114" width="30" height="10" rx="2" fill="#059669"/>
+        <text x="680" y="102" font-size="10.5" font-weight="700" fill="#065f46">55 Shore-A Silicone Membrane Boot</text>
+        <text x="680" y="116" font-size="9.5" fill="#047857">0.05–0.10 mm pre-load = ZERO rattle + IP67 seal</text>
+        <line x1="514" y1="104" x2="672" y2="104" stroke="#059669" stroke-width="1.2"/>
+
+        <!-- Quiet SMT Metal Dome Switch -->
+        <rect x="370" y="124" width="90" height="24" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <path d="M 385 138 Q 415 123 445 138" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+        <text x="680" y="136" font-size="10.5" font-weight="700" fill="#1e40af">SMT Damped Metal-Dome Switch</text>
+        <text x="680" y="150" font-size="9.5" fill="#1d4ed8">Alps SKSU/SKRP or Panasonic EVQ-P7 (2.2–2.6 N)</text>
+        <line x1="464" y1="138" x2="672" y2="138" stroke="#2563eb" stroke-width="1.2"/>
+
+        <!-- 4-Layer PCB -->
+        <rect x="80" y="148" width="680" height="18" rx="2" fill="#15803d"/>
+        <text x="198" y="161" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">4-Layer FR4 PCB (0.8 mm)</text>
+
+        <!-- Rigid Support Boss on Rear Shell -->
+        <rect x="380" y="166" width="70" height="28" fill="#64748b"/>
+        <rect x="80" y="194" width="680" height="20" rx="4" fill="#334155"/>
+        <text x="415" y="208" font-size="10.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Rear Shell + Rigid Support Boss Directly Behind Switch (Eliminates PCB Flex!)</text>
+        <line x1="454" y1="180" x2="672" y2="180" stroke="#475569" stroke-width="1.2"/>
+        <text x="680" y="184" font-size="9.5" font-weight="700" fill="#334155">Zero PCB flex → crisp snap!</text>
+      </svg>
+    </div>
+
+    <div class="callout-grid">
+      <div class="callout green">
+        <h4>Target Switch Specs (Prevent Accidental Collar Presses)</h4>
+        <p><strong>Force:</strong> <code>2.2–2.6 N</code> (weighted, deliberate—won't false-trigger under a jacket). <strong>Snap ratio:</strong> <code>45–60%</code> (sharp tactile drop-off). <strong>Travel:</strong> <code>0.20–0.25 mm</code>. <strong>Acoustic damping:</strong> Pick a quiet silicone-damped metal dome (e.g., <code>Alps SKSU/SKRP</code> or <code>Panasonic EVQ-P7</code>) so the click feels solid in your finger without clipping the nearby MEMS mics.</p>
+      </div>
+      <div class="callout gray">
+        <h4>Optional Upgrade (Omitted by Default): Micro Haptic <code>LRA</code></h4>
+        <p><strong>Default recommendation: Skip haptics</strong> to keep the enclosure as small and thin as possible—a crisp <code>2.4 N</code> metal-capped dome + subtle RGB light-pipe already gives great tactile confirmation. <em>If you ever want eyes-free sync confirmation in Rev 2</em>, an <code>8 × 3 × 2.5 mm</code> bar LRA + driver (~<code>$1.50</code> BOM, <code>&lt;0.03%</code> battery impact for 50 taps/day) can be glued to the inner shell wall.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: 1-BUTTON UX & BLUETOOTH PAIRING -->
+  <section>
+    <h2>4. Conflict-Free 1-Button UX &amp; Bluetooth Pairing Map</h2>
+    <p class="lead">Follows the proven Sony / Bose / GoPro single-button pattern: <strong>auto-pair out of the box</strong>, and <strong>"Hold 5 s from OFF"</strong> (plus a USB-C desk shortcut) for pairing a new phone—making it impossible to trigger pairing accidentally while capturing video.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%;">Device State</th>
+          <th style="width:20%;">Button Action</th>
+          <th style="width:34%;">Behavior</th>
+          <th style="width:28%;">LED Feedback <span style="font-weight:400;">(Optional LRA)</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight">
+          <td><strong>Brand New / Unpaired</strong></td>
+          <td><strong>First Power-On</strong><br><em>(or plug USB-C)</em></td>
+          <td><strong>Auto-enters BLE Pairing Mode</strong> for <code>3 min</code> (times out cleanly so it never drains in a drawer).</td>
+          <td>Slow breathing <strong>Blue</strong><br><span style="color:var(--muted);font-size:12px;"><em>(opt: gentle pulse)</em></span></td>
+        </tr>
+        <tr class="winner">
+          <td><strong>Recording (ON)</strong></td>
+          <td><strong>Single Press</strong></td>
+          <td><strong>Freeze &amp; offload last <code>15 s</code></strong> ring buffer over Wi-Fi to phone (`4–8 s`).</td>
+          <td>Quick <strong>Green</strong> flash<br><span style="color:var(--muted);font-size:12px;"><em>(opt: 1 crisp 20 ms tap)</em></span></td>
+        </tr>
+        <tr>
+          <td><strong>Recording (ON)</strong></td>
+          <td><strong>Press &amp; Hold</strong><br><code>&gt; 0.6 s</code> → release</td>
+          <td><strong>Record forward</strong> until released (plus pre-roll), then offload clip.</td>
+          <td>Steady <strong>White/Red</strong> while held<br><span style="color:var(--muted);font-size:12px;"><em>(opt: tap on start &amp; stop)</em></span></td>
+        </tr>
+        <tr>
+          <td><strong>Recording (ON)</strong></td>
+          <td><strong>Double Press</strong> <em>(opt.)</em></td>
+          <td>Check battery level (or bookmark timestamp without stopping).</td>
+          <td><strong>Green / Amber / Red</strong> flash</td>
+        </tr>
+        <tr>
+          <td><strong>Recording (ON)</strong></td>
+          <td><strong>Hold <code>3 s</code></strong></td>
+          <td><strong>Power OFF</strong> into <code>&lt;15 nA</code> <code>BQ25185</code> Ship Mode.</td>
+          <td><strong>Red</strong> fade-out<br><span style="color:var(--muted);font-size:12px;"><em>(opt: descending double-tap)</em></span></td>
+        </tr>
+        <tr>
+          <td><strong>OFF (Ship Mode)</strong></td>
+          <td><strong>Hold <code>1.5 s</code></strong></td>
+          <td><strong>Power ON</strong> and start continuous <code>15 s</code> rolling video + audio buffer.</td>
+          <td><strong>Green</strong> flash<br><span style="color:var(--muted);font-size:12px;"><em>(opt: 1 rising tap)</em></span></td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>OFF (Ship Mode)</strong></td>
+          <td><strong>Keep Holding <code>5 s</code></strong><br><em>(or Hold <code>3 s</code> on USB-C)</em></td>
+          <td><strong>Enter BLE Pairing Mode</strong> (`3 min` window) to pair a new phone. <em>USB-C desk shortcut makes support effortless!</em></td>
+          <td>Fast blinking <strong>Blue</strong><br><span style="color:var(--muted);font-size:12px;"><em>(opt: 3 quick micro-taps)</em></span></td>
+        </tr>
+        <tr class="subtle">
+          <td><strong>Any State / Stuck</strong></td>
+          <td><strong>Hold <code>10 s</code></strong></td>
+          <td><strong>Factory Reset</strong> — clears BLE bonds and hard-reboots <code>HX6538</code> + <code>ESP32-C3</code>.</td>
+          <td><strong>Amber / Blue</strong> double-flash</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    Enclosure, Mechanical &amp; 1-Button UX Report · Workspace <code>c:\Users\bradf\ov3660</code> · Companion to <code>himax_bodycam_architecture_report.html</code> &amp; <code>pcba_cost_and_tieclip_layout_report.html</code>.
+  </footer>
+
+</div>
+</body>
+</html>

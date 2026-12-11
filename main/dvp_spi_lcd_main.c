@@ -34,6 +34,11 @@
 #if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
+#include "hal/usb_serial_jtag_ll.h"
+#include "hal/clk_tree_ll.h"
+#include "hal/regi2c_ctrl_ll.h"
+#include "esp_private/periph_ctrl.h"
+#include "esp_rom_sys.h"
 #endif
 #include "example_sensor_init.h"
 #include "hm0360.h"
@@ -41,10 +46,187 @@
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include "esp_rom_crc.h"
+#if CONFIG_PM_ENABLE
+#include "esp_pm.h"
+#endif
+#include "esp_sleep.h"
+#if CONFIG_EXAMPLE_RECORD_AUDIO_MIC
+#include "driver/i2s_std.h"
+#endif
 
 static const char *TAG = "dvp_spi_lcd";
 
-#if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360
+#if CONFIG_EXAMPLE_RECORD_AUDIO_MIC
+/* ESP32-S3-EYE onboard I2S MEMS microphone (MSM261S4030H0): BCLK=41, WS=42, DIN=2. */
+#define EXAMPLE_MIC_I2S_BCLK_IO   GPIO_NUM_41
+#define EXAMPLE_MIC_I2S_WS_IO     GPIO_NUM_42
+#define EXAMPLE_MIC_I2S_DIN_IO    GPIO_NUM_2
+#define EXAMPLE_MIC_SAMPLE_RATE   16000
+/* Keep the audio ring buffer in internal SRAM (separate bus from Octal PSRAM) so audio writes
+ * never contend with DVP GDMA writing camera frames to PSRAM! 128 KB holds 2.0 s of 16 kHz
+ * 16-bit stereo (2 mics = 64 KB/s) or 4.0 s mono (32 KB/s) -- and in production can either
+ * flush to PSRAM strictly during V-blank or compress with 4-bit ADPCM (8-16 KB/s). */
+#define EXAMPLE_MIC_RING_BYTES    (128 * 1024)
+
+static i2s_chan_handle_t s_mic_rx_chan;
+static int16_t *s_mic_ring_buf;
+static volatile bool s_mic_stop_req;
+static volatile uint32_t s_mic_total_frames;
+static volatile uint32_t s_mic_total_raw_bytes;
+static volatile int32_t s_mic_peak_l;
+static volatile int32_t s_mic_peak_r;
+static volatile int64_t s_mic_t0_us;
+static volatile int64_t s_mic_t1_us;
+static SemaphoreHandle_t s_mic_done_sem;
+
+static void mic_record_task(void *arg)
+{
+    (void)arg;
+    const size_t chunk_bytes = 2048; /* 256 stereo 32-bit frames = 16 ms @ 16 kHz */
+    int32_t *tmp = heap_caps_malloc(chunk_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+    const size_t ring_samples = EXAMPLE_MIC_RING_BYTES / sizeof(int16_t);
+    size_t wr_idx = 0;
+    uint32_t total_bytes = 0;
+    uint32_t total_frames = 0;
+    int32_t peak_l = 0, peak_r = 0;
+    s_mic_t0_us = esp_timer_get_time();
+    if (tmp && s_mic_rx_chan && s_mic_ring_buf) {
+        while (!s_mic_stop_req) {
+            size_t got = 0;
+            esp_err_t err = i2s_channel_read(s_mic_rx_chan, tmp, chunk_bytes, &got, pdMS_TO_TICKS(100));
+            if (err == ESP_OK && got > 0) {
+                total_bytes += (uint32_t)got;
+                size_t frames = got / (2 * sizeof(int32_t));
+                total_frames += (uint32_t)frames;
+                for (size_t i = 0; i < frames; i++) {
+                    /* MSM261S4030H0 outputs 24-bit left-justified in 32-bit slot; shift >>14 to 16-bit PCM */
+                    int32_t vl = tmp[2 * i] >> 14;
+                    int32_t vr = tmp[2 * i + 1] >> 14;
+                    if (vl > 32767) vl = 32767; else if (vl < -32768) vl = -32768;
+                    if (vr > 32767) vr = 32767; else if (vr < -32768) vr = -32768;
+                    s_mic_ring_buf[wr_idx++] = (int16_t)vl;
+                    s_mic_ring_buf[wr_idx++] = (int16_t)vr;
+                    if (wr_idx >= ring_samples) wr_idx = 0;
+                    int32_t al = vl < 0 ? -vl : vl;
+                    int32_t ar = vr < 0 ? -vr : vr;
+                    if (al > peak_l) peak_l = al;
+                    if (ar > peak_r) peak_r = ar;
+                }
+            }
+        }
+    }
+    s_mic_t1_us = esp_timer_get_time();
+    if (tmp) {
+        free(tmp);
+    }
+    s_mic_total_raw_bytes = total_bytes;
+    s_mic_total_frames = total_frames;
+    s_mic_peak_l = peak_l;
+    s_mic_peak_r = peak_r;
+    if (s_mic_done_sem) {
+        xSemaphoreGive(s_mic_done_sem);
+    }
+    vTaskDelete(NULL);
+}
+
+static void mic_record_start(void)
+{
+    s_mic_ring_buf = heap_caps_malloc(EXAMPLE_MIC_RING_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    s_mic_done_sem = xSemaphoreCreateBinary();
+    if (!s_mic_ring_buf || !s_mic_done_sem) {
+        ESP_LOGW(TAG, "mic SRAM buffer alloc failed (free internal=%u)",
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+        return;
+    }
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    chan_cfg.dma_desc_num = 6;
+    chan_cfg.dma_frame_num = 256; /* 256 * 8 B = 2048 B per DMA descriptor */
+    ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, NULL, &s_mic_rx_chan));
+
+    i2s_std_config_t std_cfg = {
+        .clk_cfg = {
+            .sample_rate_hz = EXAMPLE_MIC_SAMPLE_RATE,
+            .clk_src = I2S_CLK_SRC_XTAL, /* 40 MHz XTAL -> no BBPLL needed */
+            .mclk_multiple = I2S_MCLK_MULTIPLE_256,
+        },
+        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO),
+        .gpio_cfg = {
+            .mclk = I2S_GPIO_UNUSED,
+            .bclk = EXAMPLE_MIC_I2S_BCLK_IO,
+            .ws = EXAMPLE_MIC_I2S_WS_IO,
+            .dout = I2S_GPIO_UNUSED,
+            .din = EXAMPLE_MIC_I2S_DIN_IO,
+            .invert_flags = { .mclk_inv = false, .bclk_inv = false, .ws_inv = false },
+        },
+    };
+    ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_mic_rx_chan, &std_cfg));
+    ESP_ERROR_CHECK(i2s_channel_enable(s_mic_rx_chan));
+    s_mic_stop_req = false;
+    xTaskCreate(mic_record_task, "mic_rec", 3072, NULL, 4, NULL);
+}
+
+static void mic_record_stop(void)
+{
+    if (!s_mic_rx_chan) {
+        return;
+    }
+    s_mic_stop_req = true;
+    if (s_mic_done_sem) {
+        xSemaphoreTake(s_mic_done_sem, pdMS_TO_TICKS(500));
+    }
+    ESP_ERROR_CHECK(i2s_channel_disable(s_mic_rx_chan));
+    ESP_ERROR_CHECK(i2s_del_channel(s_mic_rx_chan));
+    s_mic_rx_chan = NULL;
+    gpio_reset_pin(EXAMPLE_MIC_I2S_BCLK_IO);
+    gpio_reset_pin(EXAMPLE_MIC_I2S_WS_IO);
+    gpio_reset_pin(EXAMPLE_MIC_I2S_DIN_IO);
+    int64_t dt_ms = (s_mic_t1_us - s_mic_t0_us) / 1000;
+    uint32_t eff_hz = dt_ms > 0 ? (uint32_t)((uint64_t)s_mic_total_frames * 1000ULL / (uint64_t)dt_ms) : 0;
+    ESP_LOGI(TAG, "mic I2S XTAL recorded %lu stereo frames (%lu raw B) in %lld ms (~%lu Hz, peak L=%ld R=%ld), I2S disabled",
+             (unsigned long)s_mic_total_frames, (unsigned long)s_mic_total_raw_bytes,
+             (long long)dt_ms, (unsigned long)eff_hz,
+             (long)s_mic_peak_l, (long)s_mic_peak_r);
+    if (s_mic_ring_buf) {
+        free(s_mic_ring_buf);
+        s_mic_ring_buf = NULL;
+    }
+}
+#endif
+
+#if CONFIG_EXAMPLE_PM_DISABLE_USB_DURING_RECORD && (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG)
+static void usb_phy_and_bbpll_suspend(void)
+{
+    /* Drop D+ pull-up cleanly so the USB host sees a proper disconnect instead of a stalled port. */
+    USB_SERIAL_JTAG.conf0.dp_pullup = 0;
+    USB_SERIAL_JTAG.conf0.dp_pulldown = 0;
+    USB_SERIAL_JTAG.conf0.dm_pullup = 0;
+    USB_SERIAL_JTAG.conf0.dm_pulldown = 0;
+    USB_SERIAL_JTAG.conf0.pad_pull_override = 1;
+    usb_serial_jtag_ll_phy_enable_pad(false);
+    /* Give the 100 Hz USB SOF tick hook time (>3 ms) to release its BBPLL consumer refcount. */
+    vTaskDelay(pdMS_TO_TICKS(30));
+    clk_ll_bbpll_disable();
+}
+
+static void usb_phy_and_bbpll_resume(void)
+{
+    clk_ll_bbpll_enable();
+    clk_ll_bbpll_set_freq_mhz(CLK_LL_PLL_480M_FREQ_MHZ);
+    regi2c_ctrl_ll_bbpll_calibration_start();
+    clk_ll_bbpll_set_config(CLK_LL_PLL_480M_FREQ_MHZ, SOC_XTAL_FREQ_40M);
+    while (!regi2c_ctrl_ll_bbpll_calibration_is_done()) {
+    }
+    esp_rom_delay_us(10);
+    regi2c_ctrl_ll_bbpll_calibration_stop();
+    /* Re-attach D+ pull-up so the USB host cleanly re-enumerates COM port. */
+    USB_SERIAL_JTAG.conf0.dp_pullup = 1;
+    USB_SERIAL_JTAG.conf0.pad_pull_override = 0;
+    usb_serial_jtag_ll_phy_enable_pad(true);
+    vTaskDelay(pdMS_TO_TICKS(300));
+}
+#endif
+
+#if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360 && CONFIG_EXAMPLE_HM0360_POWER_BENCH
 static void hm0360_log_ae_status(esp_sccb_io_handle_t hm_io)
 {
     if (!hm_io) {
@@ -97,7 +279,11 @@ static bool s_camera_get_finished_trans(esp_cam_ctlr_handle_t handle, esp_cam_ct
 
 #if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360
 #define HM0360_SKIP_FRAMES 16
+#if CONFIG_EXAMPLE_HM0360_RES_QVGA
+#define HM0360_CLIP_MAX_FRAMES 48
+#else
 #define HM0360_CLIP_MAX_FRAMES 25
+#endif
 
 static uint8_t *s_hm_buf[2];
 static uint8_t s_hm_next;
@@ -120,9 +306,25 @@ static volatile bool s_hm_clip_finished;
 #endif
 
 #if !CONFIG_EXAMPLE_HM0360_POWER_BENCH
+static bool s_usj_drv_ready = false;
+
 static void console_write_raw(const void *data, size_t len)
 {
     const uint8_t *p = data;
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+    if (s_usj_drv_ready) {
+        while (len > 0) {
+            size_t chunk = len > 16384 ? 16384 : len;
+            int n = usb_serial_jtag_write_bytes(p, chunk, pdMS_TO_TICKS(2000));
+            if (n <= 0) {
+                return;
+            }
+            p += n;
+            len -= (size_t)n;
+        }
+        return;
+    }
+#endif
     int stalls = 0;
     size_t since_yield = 0;
     while (len > 0) {
@@ -157,14 +359,30 @@ static void hm0360_send_clip(unsigned count, size_t frame_bytes)
              EXAMPLE_CAM_HRES_RUNTIME, EXAMPLE_CAM_VRES_RUNTIME,
              count, dur_ms, fps, (unsigned)(count * frame_bytes));
     fflush(stdout);
-    vTaskDelay(pdMS_TO_TICKS(100));
+    vTaskDelay(pdMS_TO_TICKS(50));
 
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+    if (!s_usj_drv_ready) {
+        usb_serial_jtag_driver_config_t usj_cfg = {
+            .rx_buffer_size = 256,
+            .tx_buffer_size = 32768,
+        };
+        esp_err_t ue = usb_serial_jtag_driver_install(&usj_cfg);
+        if (ue == ESP_OK || ue == ESP_ERR_INVALID_STATE) {
+            s_usj_drv_ready = true;
+        }
+    }
+#else
 #if CONFIG_ESP_CONSOLE_UART
     uart_vfs_dev_port_set_tx_line_endings(CONFIG_ESP_CONSOLE_UART_NUM, ESP_LINE_ENDINGS_LF);
 #endif
-#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
-    usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_LF);
 #endif
+
+    /* Pre-compute CRCs before streaming so USB bulk transfer has zero inter-frame stalls. */
+    uint32_t frame_crcs[HM0360_CLIP_MAX_FRAMES] = {0};
+    for (unsigned i = 0; i < count && i < HM0360_CLIP_MAX_FRAMES; i++) {
+        frame_crcs[i] = esp_rom_crc32_le(0, s_hm_clip_out[i], frame_bytes);
+    }
 
     char header[128];
     int header_len = snprintf(header, sizeof(header),
@@ -175,9 +393,8 @@ static void hm0360_send_clip(unsigned count, size_t frame_bytes)
         console_write_raw(header, (size_t)header_len);
     }
     for (unsigned i = 0; i < count; i++) {
-        uint32_t crc = esp_rom_crc32_le(0, s_hm_clip_out[i], frame_bytes);
         int fh_len = snprintf(header, sizeof(header), "HM0360_F %u %u %08x\n",
-                              i, (unsigned)frame_bytes, (unsigned)crc);
+                              i, (unsigned)frame_bytes, (unsigned)frame_crcs[i]);
         if (fh_len > 0) {
             console_write_raw(header, (size_t)fh_len);
         }
@@ -186,7 +403,14 @@ static void hm0360_send_clip(unsigned count, size_t frame_bytes)
     }
     const char endmark[] = "HM0360_CLIP_END\n";
     console_write_raw(endmark, sizeof(endmark) - 1);
-    fsync(STDOUT_FILENO);
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+    if (s_usj_drv_ready) {
+        usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(1000));
+    } else
+#endif
+    {
+        fsync(STDOUT_FILENO);
+    }
 }
 #else
 static void hm0360_send_frame(const uint8_t *frame, size_t len)
@@ -455,6 +679,25 @@ void app_main(void)
 {
     esp_err_t ret = ESP_FAIL;
 
+#if CONFIG_PM_ENABLE
+    esp_pm_lock_handle_t usb_pm_lock = NULL;
+    const esp_pm_config_t pm_cfg = {
+        .max_freq_mhz = CONFIG_EXAMPLE_PM_MAX_FREQ_MHZ,
+        .min_freq_mhz = CONFIG_EXAMPLE_PM_MIN_FREQ_MHZ,
+#if CONFIG_FREERTOS_USE_TICKLESS_IDLE
+        .light_sleep_enable = true,
+#else
+        .light_sleep_enable = false,
+#endif
+    };
+    ESP_ERROR_CHECK(esp_pm_configure(&pm_cfg));
+    ESP_LOGI(TAG, "PM enabled: max=%d MHz min=%d MHz light_sleep=%d",
+             pm_cfg.max_freq_mhz, pm_cfg.min_freq_mhz, (int)pm_cfg.light_sleep_enable);
+    /* Keep USB-Serial/JTAG awake during boot/init and clip dump; released after save. */
+    ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "usb_active", &usb_pm_lock));
+    ESP_ERROR_CHECK(esp_pm_lock_acquire(usb_pm_lock));
+#endif
+
     esp_lcd_panel_handle_t lcd_panel_hdl = NULL;
 #if CONFIG_EXAMPLE_ENABLE_LCD
     esp_lcd_panel_io_handle_t lcd_io_hdl = NULL;
@@ -485,7 +728,11 @@ void app_main(void)
 
     esp_cam_ctlr_dvp_config_t dvp_config = {
         .ctlr_id = 0,
+#if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360
+        .clk_src = CAM_CLK_SRC_XTAL,
+#else
         .clk_src = CAM_CLK_SRC_DEFAULT,
+#endif
         .h_res = EXAMPLE_CAM_HRES_RUNTIME,
         .v_res = EXAMPLE_CAM_VRES_RUNTIME,
 #if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360
@@ -634,22 +881,63 @@ void app_main(void)
         return;
     }
 
+#if CONFIG_EXAMPLE_RECORD_AUDIO_MIC
+    mic_record_start();
+#endif
+
 #if CONFIG_EXAMPLE_CAMERA_SENSOR_HM0360
 #if CONFIG_EXAMPLE_HM0360_POWER_BENCH
     vTaskDelay(pdMS_TO_TICKS(500));
     hm0360_log_ae_status(sensor_handle.sccb_handle);
     hm0360_run_power_bench(sensor_handle.sccb_handle, cam_buffer_size);
 #else
+#if CONFIG_EXAMPLE_PM_DISABLE_USB_DURING_RECORD && (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG)
+    ESP_LOGI(TAG, "USB_PHY_OFF (suspending USB PHY + 480 MHz BBPLL during recording)");
+    fflush(stdout);
+    vTaskDelay(pdMS_TO_TICKS(60));
+    usb_phy_and_bbpll_suspend();
+#endif
     if (xSemaphoreTake(s_hm_frame_sem, pdMS_TO_TICKS(15000)) != pdTRUE) {
+#if CONFIG_EXAMPLE_PM_DISABLE_USB_DURING_RECORD && (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG)
+        usb_phy_and_bbpll_resume();
+        vTaskDelay(pdMS_TO_TICKS(500));
+#endif
         ESP_LOGE(TAG, "no HM0360 frame within 15s (check HVLD on GPIO7, VSYNC on GPIO6, PCLK)");
         return;
     }
-    hm0360_log_ae_status(sensor_handle.sccb_handle);
+    uint8_t ae_mean = 0, ae_conv = 0, ae_intg_h = 0, ae_intg_l = 0, ae_again = 0;
+    bool ae_ok = (hm0360_read_reg(sensor_handle.sccb_handle, 0x205D, &ae_mean) == ESP_OK &&
+                  hm0360_read_reg(sensor_handle.sccb_handle, 0x2060, &ae_conv) == ESP_OK &&
+                  hm0360_read_reg(sensor_handle.sccb_handle, 0x0202, &ae_intg_h) == ESP_OK &&
+                  hm0360_read_reg(sensor_handle.sccb_handle, 0x0203, &ae_intg_l) == ESP_OK &&
+                  hm0360_read_reg(sensor_handle.sccb_handle, 0x0205, &ae_again) == ESP_OK);
 
+    /* Stop DVP DMA cleanly, wait for any in-flight frame to finish, then power down sensor, I2C, and all camera GPIOs. */
     esp_err_t stop_err = esp_cam_ctlr_stop(cam_handle);
     if (stop_err != ESP_OK) {
         ESP_LOGW(TAG, "camera stop: %s", esp_err_to_name(stop_err));
     }
+    vTaskDelay(pdMS_TO_TICKS(60));
+    hm0360_write_reg(sensor_handle.sccb_handle, 0x0100, 0x00);
+    ESP_ERROR_CHECK(esp_cam_ctlr_disable(cam_handle));
+    example_sensor_deinit(sensor_handle);
+    const gpio_num_t cam_gpios[] = {
+        EXAMPLE_DVP_CAM_XCLK_IO, EXAMPLE_DVP_CAM_PCLK_IO,
+        EXAMPLE_DVP_CAM_VSYNC_IO, EXAMPLE_DVP_CAM_DE_IO,
+        EXAMPLE_DVP_CAM_D0_IO, EXAMPLE_DVP_CAM_D1_IO,
+        EXAMPLE_DVP_CAM_D2_IO, EXAMPLE_DVP_CAM_D3_IO,
+        EXAMPLE_DVP_CAM_D4_IO, EXAMPLE_DVP_CAM_D5_IO,
+        EXAMPLE_DVP_CAM_D6_IO, EXAMPLE_DVP_CAM_D7_IO,
+        EXAMPLE_DVP_CAM_SCCB_SDA_IO, EXAMPLE_DVP_CAM_SCCB_SCL_IO,
+    };
+    for (size_t gi = 0; gi < sizeof(cam_gpios) / sizeof(cam_gpios[0]); gi++) {
+        if (cam_gpios[gi] >= 0) {
+            gpio_reset_pin(cam_gpios[gi]);
+        }
+    }
+#if CONFIG_EXAMPLE_RECORD_AUDIO_MIC
+    mic_record_stop();
+#endif
 #if CONFIG_EXAMPLE_HM0360_CLIP_MS > 0
     unsigned count = s_hm_clip_done;
     for (unsigned i = 0; i < count; i++) {
@@ -657,7 +945,46 @@ void app_main(void)
             ESP_LOGW(TAG, "clip frame %u cache sync failed", i);
         }
     }
+#if CONFIG_EXAMPLE_PM_DISABLE_USB_DURING_RECORD && (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG)
+    usb_phy_and_bbpll_resume();
+    /* Install USJ driver and wait for host to re-enumerate COM port and send 'G' handshake (up to 15 s). */
+    if (!s_usj_drv_ready) {
+        usb_serial_jtag_driver_config_t usj_cfg = {
+            .rx_buffer_size = 256,
+            .tx_buffer_size = 32768,
+        };
+        esp_err_t ue = usb_serial_jtag_driver_install(&usj_cfg);
+        if (ue == ESP_OK || ue == ESP_ERR_INVALID_STATE) {
+            s_usj_drv_ready = true;
+        }
+    }
+    int64_t wait_end = esp_timer_get_time() + 15000000LL;
+    while (esp_timer_get_time() < wait_end) {
+        uint8_t ch = 0;
+        if (usb_serial_jtag_read_bytes(&ch, 1, pdMS_TO_TICKS(100)) > 0 && ch == 'G') {
+            break;
+        }
+    }
+    /* Prime SERIAL_IN_EMPTY interrupt after reconnect so TX ringbuffer drains immediately. */
+    usb_serial_jtag_ll_txfifo_flush();
+    vTaskDelay(pdMS_TO_TICKS(20));
+#endif
+    if (ae_ok) {
+        ESP_LOGI(TAG, "AE mean=%u converge=0x%02x intg=0x%04x again=0x%02x",
+                 ae_mean, ae_conv, ((unsigned)ae_intg_h << 8) | ae_intg_l, ae_again);
+    }
     hm0360_send_clip(count, cam_buffer_size);
+    /* Wait briefly for host to finish reading USB buffer, then shut down USB driver & enter auto light sleep. */
+    vTaskDelay(pdMS_TO_TICKS(250));
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG
+    if (s_usj_drv_ready) {
+        usb_serial_jtag_driver_uninstall();
+        s_usj_drv_ready = false;
+    }
+#endif
+#if CONFIG_PM_ENABLE
+    ESP_ERROR_CHECK(esp_pm_lock_release(usb_pm_lock));
+#endif
 #else
     uint8_t *kept = (uint8_t *)s_hm_kept;
     if (kept == NULL) {
@@ -668,12 +995,16 @@ void app_main(void)
         ESP_LOGW(TAG, "frame cache sync failed");
     }
     hm0360_send_frame(kept, cam_buffer_size);
+    vTaskDelay(pdMS_TO_TICKS(150));
+#if CONFIG_PM_ENABLE
+    ESP_ERROR_CHECK(esp_pm_lock_release(usb_pm_lock));
+#endif
 #endif
 #endif
 #endif
 
     while (1) {
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
+        vTaskDelay(pdMS_TO_TICKS(10000));
     }
 }
 

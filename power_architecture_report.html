@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Always-On VGA Body-Cam — Power Report &amp; Architecture Comparison (8 hr Target)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --slate: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1d4ed8 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  }
+  header .eyebrow {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #cbd5e1; max-width: 860px; font-size: 15px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; font-size: 13px; color: #e2e8f0; }
+  .meta-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .kpi .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .value { font-size: 27px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 4px; }
+  .kpi .sub { font-size: 13px; color: var(--muted); }
+  .kpi.blue .value { color: var(--accent); }
+  .kpi.green .value { color: var(--green); }
+  .kpi.amber .value { color: var(--amber); }
+  .kpi.purple .value { color: var(--purple); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  section h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+  section .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  h3 { margin: 22px 0 10px; font-size: 15px; color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th {
+    background: #f1f5f9;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+    font-weight: 700;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.highlight { background: #f0f9ff; }
+  tr.winner { background: #ecfdf5; }
+  tr.fail { background: #fef2f2; color: #7f1d1d; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.pass { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .badge.fail { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .badge.info { background: var(--accent-soft); color: var(--accent); border: 1px solid #bfdbfe; }
+
+  .chart-wrap { margin: 14px 0 6px; overflow-x: auto; }
+  svg.chart { width: 100%; height: auto; display: block; }
+
+  .callout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .callout {
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+  }
+  .callout.green { border-left-color: var(--green); background: #f0fdf4; }
+  .callout.amber { border-left-color: var(--amber); background: #fffbeb; }
+  .callout.red { border-left-color: var(--red); background: #fef2f2; }
+  .callout strong { display: block; margin-bottom: 4px; color: var(--ink); }
+
+  .budget-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 14px 0 4px;
+  }
+  .budget-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #f8fafc;
+  }
+  .budget-card .title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .budget-card .big { font-size: 22px; font-weight: 800; margin: 4px 0; color: var(--ink); }
+  .budget-card .desc { font-size: 12.5px; color: var(--muted); }
+
+  code {
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  footer { text-align: center; color: var(--slate); font-size: 12.5px; margin-top: 28px; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    section, .kpi { box-shadow: none; break-inside: avoid; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge, tr.winner, tr.highlight, tr.fail, .callout { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">Hardware Power Characterization &amp; System Architecture Study</div>
+    <h1>Always-On VGA Body-Cam Power Report (8-Hour Continuous Target)</h1>
+    <p>Bench-verified Nordic PPK2 measurements of the <strong>HM0360 Bayer sensor</strong> + <strong>ESP32-S3-EYE</strong> (Octal PSRAM + onboard I2S MEMS mic), plus an apples-to-apples comparison of <strong>100% continuous VGA (640×480)</strong> architectures — with <strong>no motion wake or duty-cycling</strong> — to hit <strong>≥ 8 hours</strong> on a <strong>100 mAh</strong> Li-ion battery.</p>
+    <div class="meta-row">
+      <span class="meta-pill">Requirement: ≥ 8 hrs Continuous</span>
+      <span class="meta-pill">Video: VGA 640×480 Color (10–15 s Ring)</span>
+      <span class="meta-pill">Audio: 1–2× Continuous MEMS Mics</span>
+      <span class="meta-pill">Gating: None (Always-On Body Cam)</span>
+      <span class="meta-pill">Target Cell: 100 mAh (~315 mWh usable)</span>
+    </div>
+  </header>
+
+  <!-- EXECUTIVE KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi green">
+      <div class="label">8-Hour Total Power Ceiling</div>
+      <div class="value">≤ 39.4 mW</div>
+      <div class="sub">At battery (<code>≤ 33.5 mW</code> total rails @ 85% buck on <code>100 mAh</code> / <code>315 mWh</code>)</div>
+    </div>
+    <div class="kpi purple">
+      <div class="label">HM0360 VGA 20 fps (Measured)</div>
+      <div class="value">10.35 mW</div>
+      <div class="sub">All 3 rails (down −53% from 22.05 mW); leaves <strong>≤ 21.6 mW</strong> for MCU + RAM + radio</div>
+    </div>
+    <div class="kpi blue">
+      <div class="label">Live 16 kHz Stereo Mic Delta</div>
+      <div class="value">+0.96 mW</div>
+      <div class="sub"><code>+0.29 mA</code> on ESP32-S3 via <code>I2S_CLK_SRC_XTAL</code> + ~1.5 mW for 2× 1.8 V mics</div>
+    </div>
+    <div class="kpi amber">
+      <div class="label">ESP32-S3 VGA Bench Result</div>
+      <div class="value">4.2 hrs / 8 hr</div>
+      <div class="sub"><code>~74.8 mW</code> @ batt (<code>51.7 mW</code> MCU+PSRAM); needs <code>~200 mAh</code> cell or 1.8 V MCU</div>
+    </div>
+  </div>
+
+  <!-- PRODUCT BUDGET -->
+  <section>
+    <h2>1. Strict 8-Hour Continuous VGA Power Budget (100 mAh Li-ion)</h2>
+    <p class="lead">Because a body cam worn all day is continuously in motion, motion-detection and VAD gating are ruled out. Every subsystem must fit inside a 100% continuous power envelope.</p>
+    <div class="budget-box">
+      <div class="budget-card">
+        <div class="title">Usable Cell Energy</div>
+        <div class="big">~315 mWh</div>
+        <div class="desc">100 mAh × 3.7 V = 370 mWh nominal (~85% usable capacity)</div>
+      </div>
+      <div class="budget-card">
+        <div class="title">8-Hour Battery Ceiling</div>
+        <div class="big">39.4 mW</div>
+        <div class="desc"><strong>≤ 33.5 mW</strong> regulated system rails (@ 85% DC-DC buck efficiency)</div>
+      </div>
+      <div class="budget-card">
+        <div class="title">Fixed Sensor + 2× Mics</div>
+        <div class="big">~11.9 mW</div>
+        <div class="desc">HM0360 VGA 20 fps (<code>10.35 mW</code> measured) + 2× 1.8 V mics (<code>~1.5 mW</code>)</div>
+      </div>
+      <div class="budget-card" style="background:#ecfdf5;border-color:#a7f3d0;">
+        <div class="title" style="color:#065f46;">Remaining MCU + RAM + Radio Budget</div>
+        <div class="big" style="color:#059669;">≤ 21.6 mW</div>
+        <div class="desc" style="color:#065f46;">Hard ceiling for processor, buffer memory, and sleeping offload radio</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERIFIED BENCH RESULTS -->
+  <section>
+    <h2>2. Bench-Verified Power Results (PPK2 @ 3.3 V)</h2>
+    <p class="lead">All ESP32-S3 measurements taken in series on the isolated <code>3.3 V</code> processor + Octal PSRAM rail; HM0360 measured separately across all 3 rails. Every clip verified end-to-end with CRC32 checks and visual debayer inspection.</p>
+
+    <!-- SVG WATERFALL CHART -->
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 980 296" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ESP32-S3 3.3V Rail Power Optimization">
+        <rect x="0" y="0" width="980" height="296" fill="#ffffff"/>
+        <text x="16" y="24" font-size="13" font-weight="700" fill="#0f172a">ESP32-S3 + Octal PSRAM Rail Power During Active Recording (3.3 V, PPK2 Measured)</text>
+        <g stroke="#e2e8f0" stroke-width="1">
+          <line x1="320" y1="40" x2="320" y2="260"/>
+          <line x1="440" y1="40" x2="440" y2="260"/>
+          <line x1="560" y1="40" x2="560" y2="260"/>
+          <line x1="680" y1="40" x2="680" y2="260"/>
+          <line x1="800" y1="40" x2="800" y2="260"/>
+          <line x1="920" y1="40" x2="920" y2="260"/>
+        </g>
+        <!-- 21.6 mW MCU budget line: 320 + 21.6*4.8 = 423.7 -->
+        <line x1="423.7" y1="38" x2="423.7" y2="264" stroke="#059669" stroke-width="2" stroke-dasharray="5,4"/>
+        <text x="423.7" y="34" font-size="10.5" font-weight="700" fill="#059669" text-anchor="middle">21.6 mW MCU ceiling (8 hr)</text>
+
+        <g font-size="11" fill="#64748b" text-anchor="middle">
+          <text x="320" y="278">0 mW</text>
+          <text x="440" y="278">25 mW</text>
+          <text x="560" y="278">50 mW</text>
+          <text x="680" y="278">75 mW</text>
+          <text x="800" y="278">100 mW</text>
+          <text x="920" y="278">125 mW</text>
+        </g>
+
+        <!-- Scale: 4.8 px/mW -->
+        <text x="310" y="64" font-size="12" fill="#334155" text-anchor="end">VGA 20 fps, 160 MHz Dual-Core (Baseline)</text>
+        <rect x="320" y="48" width="595.2" height="22" rx="4" fill="#94a3b8"/>
+        <text x="922" y="63" font-size="12" font-weight="700" fill="#334155">124.0 mW</text>
+
+        <text x="310" y="100" font-size="12" fill="#334155" text-anchor="end">VGA 20 fps, 40 MHz XTAL (1-Core, USB ON)</text>
+        <rect x="320" y="84" width="280.3" height="22" rx="4" fill="#3b82f6"/>
+        <text x="608" y="99" font-size="12" font-weight="700" fill="#1e3a8a">58.4 mW (−53%)</text>
+
+        <text x="310" y="136" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">VGA 20 fps, 40 MHz XTAL (USB/BBPLL OFF)</text>
+        <rect x="320" y="120" width="243.4" height="22" rx="4" fill="#2563eb"/>
+        <text x="571" y="135" font-size="12" font-weight="700" fill="#1e3a8a">50.7 mW (+1.0 mW mic ≈ 51.7 mW)</text>
+
+        <text x="310" y="172" font-size="12" fill="#64748b" text-anchor="end">QVGA 20 fps, 20 MHz XTAL (USB ON, ref)</text>
+        <rect x="320" y="156" width="218.9" height="22" rx="4" fill="#93c5fd"/>
+        <text x="547" y="171" font-size="12" font-weight="600" fill="#475569">45.6 mW (ref only — below VGA req)</text>
+
+        <text x="310" y="208" font-size="12" fill="#64748b" text-anchor="end">QVGA 20 fps + 16 kHz I2S Mic (USB ON, ref)</text>
+        <rect x="320" y="192" width="218.9" height="22" rx="4" fill="#60a5fa"/>
+        <rect x="538.9" y="192" width="4.8" height="22" rx="2" fill="#10b981"/>
+        <text x="551" y="207" font-size="12" font-weight="700" fill="#0f172a">46.6 mW (+0.96 mW mic proved)</text>
+
+        <text x="310" y="244" font-size="12" fill="#059669" font-weight="700" text-anchor="end">Target MCU + RAM for 8 hr VGA on 100 mAh</text>
+        <rect x="320" y="228" width="103.7" height="22" rx="4" fill="#059669"/>
+        <text x="432" y="243" font-size="12" font-weight="700" fill="#065f46">≤ 21.6 mW (requires 1.8 V SMPS MCU)</text>
+      </svg>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Verified Bench Configuration (3.3 V Rail)</th>
+          <th class="num">Record (mA)</th>
+          <th class="num">Record (mW)</th>
+          <th class="num">USB Save (mW / mJ)</th>
+          <th class="num">Light Sleep</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>VGA 20 fps Baseline</strong> — 160 MHz dual-core, BBPLL ON, no PM</td>
+          <td class="num">37.60</td>
+          <td class="num">124.0</td>
+          <td class="num">147.8 mW / 5,418 mJ</td>
+          <td class="num">122.0 mW (idle)</td>
+          <td><span class="badge info">Baseline</span></td>
+        </tr>
+        <tr>
+          <td><strong>VGA 20 fps, 40 MHz XTAL</strong> — 1-core, 10 MHz XCLK, USB ON</td>
+          <td class="num">17.70</td>
+          <td class="num">58.4</td>
+          <td class="num">73.4 mW / 1,414 mJ</td>
+          <td class="num">0.48 mA (1.58 mW)</td>
+          <td><span class="badge pass">24/24 CRC OK</span></td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>VGA 20 fps, 40 MHz XTAL</strong> — USB PHY &amp; 480 MHz BBPLL OFF</td>
+          <td class="num"><strong>15.36</strong></td>
+          <td class="num"><strong>50.7</strong></td>
+          <td class="num">73.4 mW / 1,414 mJ</td>
+          <td class="num">0.48 mA (1.58 mW)</td>
+          <td><span class="badge pass">True VGA unplugged (−7.7 mW USB)</span></td>
+        </tr>
+        <tr>
+          <td><strong>QVGA 20 fps, 20 MHz XTAL</strong> — Video only vs + 16 kHz Stereo I2S Mic → SRAM</td>
+          <td class="num">13.82 → 14.11</td>
+          <td class="num">45.6 → 46.6</td>
+          <td class="num">51.4 mW / 608 mJ</td>
+          <td class="num">0.47 mA (1.55 mW)</td>
+          <td><span class="badge pass">Proved +0.96 mW audio delta</span></td>
+        </tr>
+        <tr>
+          <td><strong>HM0360 Sensor (All 3 Rails)</strong> — VGA 20 fps (10 MHz XCLK) / Standby</td>
+          <td class="num">—</td>
+          <td class="num"><strong>10.35 mW</strong></td>
+          <td class="num">—</td>
+          <td class="num">0.20 mW (stdby)</td>
+          <td><span class="badge pass">−53% vs 22.05 mW baseline</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- VGA BUFFER SIZING & HARDWARE LESSONS -->
+  <section>
+    <h2>3. Critical VGA Buffer Math &amp; Bench Lessons</h2>
+    <p class="lead">Requiring <strong>VGA (640×480)</strong> changes the memory architecture compared to QVGA because raw Bayer frames are 4× larger (<code>307 KB/frame</code>).</p>
+    <div class="callout-grid">
+      <div class="callout amber">
+        <strong>VGA 10–15 s Ring Buffer Sizing (Why Compression Is Essential)</strong>
+        • <strong>Raw Bayer VGA @ 20 fps:</strong> <code>307 KB × 20 × 15 s = 92 MB</code> (impossible in SRAM; high PSRAM bandwidth).<br>
+        • <strong>Hardware JPEG VGA (Q≈75, ~20 KB/frame):</strong> <code>10 s @ 15 fps = 3.0 MB</code> (fits on-chip SRAM on 3–3.75 MB MCUs!), or <code>15 s @ 20 fps = 6.0 MB</code> (tiny <code>400 KB/s</code> write stream into <strong>1.8 V Octal PSRAM</strong> at &lt;1.5 mW!).<br>
+        • <strong>Hardware H.264 VGA (~600 kbps):</strong> <code>15 s = ~1.1 MB</code> (very small buffer, e.g., on ESP32-P4).
+      </div>
+      <div class="callout green">
+        <strong>Audio Is Essentially Free (&lt; 2.5 mW Total)</strong>
+        Running <code>16 kHz</code> stereo I2S DMA on XTAL clock added only <strong>+0.96 mW</strong> on the MCU, plus <strong>~1.2–1.5 mW</strong> for two <code>1.8 V</code> MEMS mics. Keeping the audio ring buffer in internal SRAM (or 4-bit IMA-ADPCM: 120–240 KB for 15 s) eliminates all video-bus contention.
+      </div>
+      <div class="callout red">
+        <strong>Why No Espressif Chip Hits 8 hr Continuous VGA on 100 mAh</strong>
+        Every Espressif chip with DVP (<code>ESP32-S3</code>, <code>ESP32-S31</code>, <code>ESP32-P4</code>) has a <code>13–30 mA</code> (<code>43–99 mW</code>) active/WAITI floor at 40 MHz on <code>3.3 V</code> — exceeding our <code>21.6 mW</code> MCU budget by 2–4× when continuously recording VGA.
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE COMPARISON -->
+  <section>
+    <h2>4. Continuous VGA Architecture Comparison (No Motion Gating)</h2>
+    <p class="lead">All architectures below run <strong>100% continuous VGA (640×480) color video + 2× continuous MEMS microphones</strong> with zero motion/VAD gating, evaluated against the <strong>8-hour minimum</strong> on a <strong>100 mAh (~315 mWh usable)</strong> Li-ion cell (@ 85% buck efficiency).</p>
+
+    <!-- SVG ARCHITECTURE RUNTIME CHART -->
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 980 474" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Continuous VGA Runtime on 100 mAh Li-ion Battery">
+        <rect x="0" y="0" width="980" height="474" fill="#ffffff"/>
+        <text x="16" y="24" font-size="13" font-weight="700" fill="#0f172a">100% Continuous VGA (640×480) + 2× Mics Runtime on 100 mAh Cell (~315 mWh) — Target: ≥ 8 Hours</text>
+
+        <!-- Grid: 0 to 16 hrs => 560 px (35 px/hr), x0 = 360 -->
+        <g stroke="#e2e8f0" stroke-width="1">
+          <line x1="360" y1="44" x2="360" y2="428"/>
+          <line x1="500" y1="44" x2="500" y2="428"/>
+          <line x1="640" y1="44" x2="640" y2="428"/>
+          <line x1="780" y1="44" x2="780" y2="428"/>
+          <line x1="920" y1="44" x2="920" y2="428"/>
+        </g>
+        <!-- 8 hr target line: 360 + 8*35 = 640 -->
+        <line x1="640" y1="40" x2="640" y2="432" stroke="#059669" stroke-width="2.5" stroke-dasharray="6,4"/>
+        <text x="640" y="36" font-size="11.5" font-weight="800" fill="#059669" text-anchor="middle">8 hr MINIMUM TARGET (39.4 mW @ batt)</text>
+
+        <g font-size="11" fill="#64748b" text-anchor="middle">
+          <text x="360" y="450">0 hr</text>
+          <text x="500" y="450">4 hr</text>
+          <text x="640" y="450">8 hr</text>
+          <text x="780" y="450">12 hr</text>
+          <text x="920" y="450">16 hr</text>
+        </g>
+
+        <!-- A: ESP32-P4 Cont VGA: 3.3 hr = 115.5 px -->
+        <text x="350" y="72" font-size="12" fill="#334155" text-anchor="end">A. ESP32-P4 VGA 20 fps Cont. (ISP + H.264)</text>
+        <rect x="360" y="56" width="115.5" height="22" rx="4" fill="#94a3b8"/>
+        <text x="483" y="71" font-size="12" font-weight="700" fill="#475569">2.8–3.8 hrs (~82–112 mW @ batt)</text>
+
+        <!-- B: ESP32-S3 VGA Bench: 4.2 hr = 147 px -->
+        <text x="350" y="114" font-size="12" fill="#334155" text-anchor="end">B. ESP32-S3 VGA 20 fps (40 MHz, Bench)</text>
+        <rect x="360" y="98" width="147.0" height="22" rx="4" fill="#64748b"/>
+        <text x="515" y="113" font-size="12" font-weight="700" fill="#334155">4.2 hrs (~74.8 mW @ batt)</text>
+
+        <!-- C: ESP32-S31 VGA Cont: 4.4 hr = 154 px -->
+        <text x="350" y="156" font-size="12" fill="#334155" text-anchor="end">C. ESP32-S31 VGA 20 fps + HW JPEG (Cont.)</text>
+        <rect x="360" y="140" width="154.0" height="22" rx="4" fill="#3b82f6"/>
+        <text x="522" y="155" font-size="12" font-weight="700" fill="#1e3a8a">4.0–4.7 hrs (~67–79 mW @ batt)</text>
+
+        <!-- D: ESP32-P4 VGA + V-blank Light Sleep: 5.8 hr = 203 px -->
+        <text x="350" y="198" font-size="12" fill="#334155" text-anchor="end">D. ESP32-P4 VGA 20 fps + V-blank Sleep</text>
+        <rect x="360" y="182" width="203.0" height="22" rx="4" fill="#0ea5e9"/>
+        <text x="571" y="197" font-size="12" font-weight="700" fill="#0369a1">5.0–6.6 hrs (~48–63 mW @ batt)</text>
+
+        <!-- E: ESP32-S31 VGA + V-blank Light Sleep: 6.4 hr = 224 px -->
+        <text x="350" y="240" font-size="12" fill="#0369a1" font-weight="700" text-anchor="end">E. ESP32-S31 VGA 20 fps + V-blank Sleep</text>
+        <rect x="360" y="224" width="186.0" height="22" rx="4" fill="#0284c7"/>
+        <text x="554" y="239" font-size="12" font-weight="700" fill="#0369a1">4.6–5.3 hrs (~59–69 mW @ batt)</text>
+
+        <!-- F: Himax WE2 30 fps VGA + 1.8V QSPI PSRAM: 10.0 hr = 350 px -->
+        <text x="350" y="282" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">F. Himax WE2 (HX6538) VGA 30 fps + PSRAM</text>
+        <rect x="360" y="266" width="350.0" height="22" rx="4" fill="#10b981"/>
+        <text x="718" y="281" font-size="12" font-weight="700" fill="#065f46">8.8–11.4 hrs (~28–36 mW @ batt) ✓</text>
+
+        <!-- G: STM32U5G7/U5G9 20 fps VGA + 1.8V PSRAM: 11.4 hr = 399 px -->
+        <text x="350" y="324" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">G. STM32U5G7 / U5G9 VGA 20 fps (DCMI+JPEG)</text>
+        <rect x="360" y="308" width="399.0" height="22" rx="4" fill="#059669"/>
+        <text x="767" y="323" font-size="12" font-weight="700" fill="#065f46">10.1–13.1 hrs (~24–31 mW) ✓</text>
+
+        <!-- H: Himax WE2 20 fps VGA + 1.8V QSPI PSRAM: 12.6 hr = 441 px -->
+        <text x="350" y="366" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">H. Himax WE2 (HX6538) VGA 20 fps + PSRAM</text>
+        <rect x="360" y="350" width="441.0" height="22" rx="4" fill="#047857"/>
+        <text x="809" y="365" font-size="12" font-weight="700" fill="#065f46">11.2–14.3 hrs (~22–28 mW) ✓</text>
+
+        <!-- I: ESP32-S3 / S31 / P4 on 150-200 mAh cell: 9.2 hr = 322 px -->
+        <text x="350" y="408" font-size="12" fill="#5b21b6" font-weight="700" text-anchor="end">I. ESP32-S3 / S31 / P4 + 150–200 mAh Cell*</text>
+        <rect x="360" y="392" width="322.0" height="22" rx="4" fill="#8b5cf6"/>
+        <text x="690" y="407" font-size="12" font-weight="700" fill="#5b21b6">8.4–14.0 hrs (*1.5–2× cell size) ✓</text>
+      </svg>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Continuous VGA Architecture (No Motion Wake)</th>
+          <th class="num">MCU + RAM<br>(+Radio Avg)</th>
+          <th class="num">HM0360<br>VGA</th>
+          <th class="num">2× Mics<br>(1.8 V)</th>
+          <th class="num">Batt Power<br>(@ 85% buck)</th>
+          <th class="num">Runtime<br>(100 mAh)</th>
+          <th>Verdict &amp; Trade-Offs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>A. ESP32-P4 Continuous VGA 20 fps</strong><br>40 MHz+ HP + HW ISP + H.264 in 768 KB L2MEM (no PSRAM) + sleeping C6</td>
+          <td class="num">58–83 mW</td>
+          <td class="num">10.35 mW</td>
+          <td class="num">1.5 mW</td>
+          <td class="num">~82–112 mW</td>
+          <td class="num"><strong>2.8–3.8 hrs</strong></td>
+          <td><span class="badge fail">Fails 8 hr</span> Datasheet Table 5-7: <code>15–30 mA</code> WAITI @ 40 MHz even with ext DCDC. Great H.264/ISP, far too high for 100 mAh continuous.</td>
+        </tr>
+        <tr>
+          <td><strong>B. ESP32-S3 VGA 20 fps (Bench Verified)</strong><br>40 MHz XTAL, 1-core, 8 MB Octal PSRAM</td>
+          <td class="num">51.7 mW</td>
+          <td class="num">10.35 mW</td>
+          <td class="num">1.5 mW</td>
+          <td class="num">~74.8 mW</td>
+          <td class="num"><strong>4.2 hrs</strong></td>
+          <td><span class="badge fail">Fails 8 hr</span> Verified on PPK2. Single-chip Wi-Fi+BLE simplicity, but 3.3 V LDO + raw PSRAM hits ~1.9× the 8 hr budget.</td>
+        </tr>
+        <tr>
+          <td><strong>C. ESP32-S31 VGA 20 fps Continuous</strong><br>40 MHz RISC-V HP + HW JPEG + in-pkg DDR PSRAM + Wi-Fi 6 / BLE 5.4</td>
+          <td class="num">45–55 mW</td>
+          <td class="num">10.35 mW</td>
+          <td class="num">1.5 mW</td>
+          <td class="num">~67–79 mW</td>
+          <td class="num"><strong>4.0–4.7 hrs</strong></td>
+          <td><span class="badge fail">Fails 8 hr</span> Datasheet v0.6 Table 5-9: <code>13 mA</code> WAITI / <code>22 mA</code> active @ 40 MHz. Adds HW JPEG + Wi-Fi 6, but 3.3 V continuous floor still misses 8 hrs.</td>
+        </tr>
+        <tr>
+          <td><strong>D. ESP32-P4 VGA 20 fps + V-blank Light-Sleep</strong><br>Sleeps HP during V-blank (~45–50% of frame) + ext ~1 mW MCLK osc + native <code>LP I2S</code> mic</td>
+          <td class="num">~29–42 mW</td>
+          <td class="num">10.35 mW</td>
+          <td class="num">~2.0 mW</td>
+          <td class="num">~48–63 mW</td>
+          <td class="num"><strong>5.0–6.6 hrs</strong></td>
+          <td><span class="badge fail">Fails 8 hr</span> Has native <code>LP I2S</code> for gapless audio during V-blank sleep + HW ISP/H.264, but still ~25–60% shy of 8 hrs on 100 mAh (needs ~150 mAh).</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>E. ESP32-S31 VGA 20 fps + V-blank Light-Sleep</strong><br>Sleeps HP during V-blank (light-sleep ~1 mW with PSRAM retained; awake ~54 mW / 16.5 mA @ 3.3 V) + ext ~1 mW MCLK osc + ext FIFO/<code>LP SPI</code> audio*<br><span style="font-size:11.5px;color:#475569;">Awake ≈ 55% @ ~16 MHz PCLK, ≈ 80% @ 10 MHz PCLK (readout 480 × ~784 px per frame)</span></td>
+          <td class="num">~30–43 mW</td>
+          <td class="num">~10–15 mW<br>(faster PCLK costs power; interpolated, bench TBD)</td>
+          <td class="num">~6 mW<br>(mics, IMU, osc, audio FIFO, radio avg, misc)</td>
+          <td class="num">~59–69 mW<br>(battery side, 87% eff.)</td>
+          <td class="num"><strong>4.6–5.3 hrs</strong><br><span style="font-size:11.5px;color:#0369a1;">8 hr needs ~150 mAh @ 20 fps<br>~125 mAh @ 15 fps (16 MHz PCLK)<br>~111 mAh @ 12 fps<br>(+~10% aging/cold margin)</span></td>
+          <td><span class="badge warn">Borderline</span> Best single-chip Espressif option (Wi-Fi 6 + HW JPEG). Needs <strong>~150 mAh</strong> at 20 fps; <strong>250 mAh is not required</strong> (that figure was the no-sleep case, ~200 mAh + margin). <strong>*Caveats:</strong> (1) S31 has <strong>no <code>LP I2S</code></strong> (only LP SPI/I2C/UART), so gapless audio across 20 wakes/s needs an external FIFO mic/codec (~1.5 mW included). (2) S31 has <strong>no ISP/demosaic</strong>: JPEG codec takes only RGB/YUV/GRAY, so a color Bayer HM0360 needs software demosaic (kills sleep savings) or phone-side demosaic of a raw-mosaic JPEG; mono HM0360 is fine. (3) V-blank only helps if the sensor reads out faster than the frame rate needs: at 10 MHz/20 fps the readout fills ~75% of the frame. Estimates, not bench-verified.</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>F. Himax WE2 (HX6538) VGA 30 fps</strong><br>0.8–0.9 V DVFS + DVP (72 MHz max) + <strong>HW 5×5 Bayer ISP + HW JPEG</strong> + <strong>1.8 V 8 MB QSPI PSRAM</strong> (600 KB/s) + sleeping <code>nRF54L15</code>/<code>C6</code></td>
+          <td class="num"><strong>10.3–16.1 mW</strong><br><span style="font-size:11.5px;color:#065f46;">(incl. ~1.4 mW PSRAM)</span></td>
+          <td class="num"><strong>12.0–13.0 mW</strong><br><span style="font-size:11.5px;color:#065f46;">(30 fps, 15 MHz)</span></td>
+          <td class="num"><strong>1.4 mW</strong></td>
+          <td class="num"><strong>~27.6–35.9 mW</strong></td>
+          <td class="num"><strong>8.8–11.4 hrs</strong></td>
+          <td><span class="badge pass">Passes 8 hr @ 30 fps ✓</span> Smooth <strong>30 fps VGA</strong> continuous! HW 5×5 demosaic + HW JPEG shrink data to 600 KB/s, written in &lt;5% bursts to a <code>1.8 V</code> 8 MB QSPI PSRAM (e.g., <code>APS6404L-SQN/SQR</code>, ~$1.50–$3.50 live dist.) holding 10–15 s (6–9 MB).</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>G. STM32U5F7 / U5G7 / U5G9 VGA 20 fps</strong><br>1.8 V SMPS + <strong>8-bit DVP (<code>DCMI</code>)</strong> + <strong>HW JPEG</strong> + 3 MB SRAM (+ 1.8 V Octal/HyperRAM PSRAM for 15 s @ 20 fps) + sleeping <code>nRF54L15</code>/<code>C6</code></td>
+          <td class="num"><strong>8.8–14.8 mW</strong></td>
+          <td class="num"><strong>10.35 mW</strong></td>
+          <td class="num"><strong>1.4 mW</strong></td>
+          <td class="num"><strong>~24–31 mW</strong></td>
+          <td class="num"><strong>10.1–13.1 hrs</strong></td>
+          <td><span class="badge pass">Passes 8 hr ✓</span> <strong>Native DVP (<code>DCMI</code>)!</strong> Pick <code>U5Fx/U5Gx</code> (not <code>U5A5</code>) to get <em>both</em> <code>DCMI</code> + HW <code>JPEG</code> + 3 MB SRAM. Tip: encode 4 split R/Gr/Gb/B Bayer planes via HW grayscale JPEG (zero CPU debayer!) and debayer on phone.</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>H. Himax WE2 (HX6538) VGA 20 fps</strong><br>0.8–0.9 V DVFS + Native HM0360 DVP + HW 5×5 ISP + HW JPEG + <strong>1.8 V 8 MB QSPI PSRAM</strong> (400 KB/s) + sleeping <code>nRF54L15</code>/<code>C6</code></td>
+          <td class="num"><strong>7.3–12.3 mW</strong></td>
+          <td class="num"><strong>10.35 mW</strong></td>
+          <td class="num"><strong>1.4 mW</strong></td>
+          <td class="num"><strong>~22–28 mW</strong></td>
+          <td class="num"><strong>11.2–14.3 hrs</strong></td>
+          <td><span class="badge pass">Best Margin ✓</span> Beats 8 hr target by <strong>+40–80% margin</strong> at 20 fps VGA. Note: external 8 MB QSPI PSRAM (~1 mW) is still recommended for crisp ~20 KB/frame JPEG over 10–15 s (4–6 MB); skipping PSRAM forces ~8 KB/frame heavy compression (10 s max).</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>I. Battery Escape Hatch: 150–200 mAh Cell*</strong><br>ESP32-S31/P4 V-blank (~45–63 mW) on 150 mAh, or ESP32-S3/S31 continuous (~70–75 mW) on 200 mAh</td>
+          <td class="num">24–52 mW</td>
+          <td class="num">10.35 mW</td>
+          <td class="num">1.5–2.5 mW</td>
+          <td class="num">~45–75 mW</td>
+          <td class="num"><strong>8.4–14.0 hrs*</strong></td>
+          <td><span class="badge info">150–200 mAh ✓</span> Stays in ESP-IDF: S31/P4 V-blank clears 8 hrs on just ~150 mAh; S3/S31 continuous clears 8 hrs on ~200 mAh (~4 g pouch).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- RECOMMENDED ROADMAP -->
+  <section>
+    <h2>5. Clear Decision Matrix for an 8-Hour VGA Body Cam</h2>
+    <p class="lead">Because continuous VGA + 2× mics on 100 mAh leaves only <strong>≤ 21.6 mW</strong> for compute + memory, there are only two clean engineering paths:</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:26%;">Option</th>
+          <th style="width:32%;">Best If...</th>
+          <th>Recommended Chipset &amp; Next Step</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="winner">
+          <td><strong>Path 1: Strictly 100 mAh Cell (Recommended)</strong></td>
+          <td>100 mAh battery size/weight is a hard constraint and you need 8+ hrs continuous VGA with aging margin.</td>
+          <td>Move main capture MCU to a <strong>1.8 V SMPS + HW JPEG</strong> chip: <strong>Himax WE2 (HX6538)</strong> (best HM0360 native fit with HW 5×5 Bayer ISP + HW JPEG + <code>1.8 V</code> 8 MB QSPI PSRAM, <code>11–14 hrs @ 20 fps</code> or <code>8.8–11.4 hrs @ 30 fps</code>) or <strong>STM32U5F7 / U5G7 / U5G9</strong> (native <code>DCMI</code> DVP + HW <code>JPEG</code> + 3 MB SRAM + <code>1.8 V</code> PSRAM, <code>10–13 hrs @ 20 fps</code>), paired with a sleeping <code>ESP32-C6</code> or <code>nRF54L15</code> for button-triggered phone offload.</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>Path 2: Stay in ESP-IDF + Bump Battery to 160–200 mAh</strong></td>
+          <td>Enclosure can accept +2–3 g for a 200 mAh pouch and you want zero MCU re-platforming.</td>
+          <td>Use <strong>ESP32-S31</strong> (single-chip Wi-Fi 6 + HW JPEG, <code>~8.0–9.4 hrs</code> @ 200 mAh) or <strong>ESP32-P4 + V-blank Light Sleep</strong> (HW ISP + H.264, <code>~8 hrs</code> @ 150 mAh / <code>~10–13 hrs</code> @ 200 mAh) — or current <strong>ESP32-S3</strong> firmware (<code>~8.4 hrs</code> @ 200 mAh).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    Generated from live Nordic PPK2 measurements in workspace <code>c:\Users\bradf\ov3660</code> · Verified artifacts: <code>vga_clip_esp32_nousb.avi</code> (50.7 mW VGA), <code>qvga_clip_esp32_20mhz_mic_sram.avi</code> (+0.96 mW live I2S mic).
+  </footer>
+
+</div>
+</body>
+</html>

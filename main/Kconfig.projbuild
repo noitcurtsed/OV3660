@@ -223,4 +223,36 @@ menu "Example Configuration"
         help
             Prints which addresses ACK before sensor detection. OV3660/OV5640 often use 0x3c; OV3660 may use 0x3d if SID strapped.
 
+    config EXAMPLE_PM_MAX_FREQ_MHZ
+        int "ESP32-S3 PM max CPU frequency (MHz)"
+        depends on PM_ENABLE
+        range 10 240
+        default 40
+        help
+            Maximum CPU frequency (40 MHz runs purely off XTAL with BBPLL off and avoids Octal PSRAM DFS clock-switch glitches).
+
+    config EXAMPLE_PM_MIN_FREQ_MHZ
+        int "ESP32-S3 PM min CPU frequency (MHz)"
+        depends on PM_ENABLE
+        range 10 80
+        default 40
+        help
+            Minimum CPU frequency used while idle / during DVP DMA capture (<=40 MHz shuts off BBPLL).
+
+    config EXAMPLE_PM_DISABLE_USB_DURING_RECORD
+        bool "Disable USB-Serial/JTAG PHY and 480 MHz BBPLL during clip recording"
+        depends on PM_ENABLE && EXAMPLE_CAMERA_SENSOR_HM0360 && EXAMPLE_HM0360_CLIP_MS > 0
+        default n
+        help
+            Unplug-safe bench option; disabled by default so Windows usbser.sys never sees a forced
+            mid-session disconnect. To measure true battery-only current, unplug USB physically.
+
+    config EXAMPLE_RECORD_AUDIO_MIC
+        bool "Record onboard ESP32-S3-EYE I2S MEMS microphone simultaneously during video clip"
+        depends on EXAMPLE_CAMERA_SENSOR_HM0360 && EXAMPLE_HM0360_CLIP_MS > 0
+        default y
+        help
+            Enables I2S0 RX (BCLK=41, WS=42, DIN=2) on XTAL clock at 16 kHz / 32-bit DMA into a PSRAM
+            circular buffer while recording the video clip, then disables I2S and resets pins afterward.
+
 endmenu

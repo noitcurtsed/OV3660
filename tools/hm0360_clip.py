@@ -277,11 +277,97 @@ def main() -> int:
     header_match = None
     body_start = 0
 
+    reconnected = False
+    last_ping = 0.0
     while time.time() < deadline and header_match is None:
-        chunk = ser.read(4096)
+        if reconnected and (time.time() - last_ping) >= 0.5:
+            try:
+                ser.write(b"G")
+                ser.flush()
+            except Exception:
+                pass
+            last_ping = time.time()
+        try:
+            chunk = ser.read(4096)
+        except Exception:
+            chunk = b""
+            # USB PHY was disabled during recording; close and wait for re-enumeration.
+            try:
+                ser.close()
+            except Exception:
+                pass
+            print("  (USB disconnected during recording; waiting for COM port to re-enumerate...)", flush=True)
+            import serial.tools.list_ports
+            time.sleep(0.5)
+            ser = None
+            while time.time() < deadline and ser is None:
+                if args.port not in [p.device for p in serial.tools.list_ports.comports()]:
+                    time.sleep(0.1)
+                    continue
+                try:
+                    ser = serial.Serial(args.port, 115200, timeout=0.2, write_timeout=0.5)
+                    ser.dtr = True
+                    ser.rts = False
+                    try:
+                        ser.set_buffer_size(rx_size=4 * 1024 * 1024, tx_size=65536)
+                    except Exception:
+                        pass
+                    time.sleep(0.25)
+                    ser.write(b"G")
+                    ser.flush()
+                    reconnected = True
+                    last_ping = time.time()
+                    print(f"  (Reconnected to {args.port}; sent 'G' handshake)", flush=True)
+                except Exception:
+                    time.sleep(0.15)
+            if ser is None:
+                break
+            continue
         if not chunk:
             continue
         buf.extend(chunk)
+        if b"USB_PHY_OFF" in buf:
+            logs = buf.decode("utf-8", errors="replace")
+            for line in logs.splitlines():
+                if any(k in line for k in ("sensor_init", "hm0360", "dvp_spi_lcd", "E (", "W (")):
+                    print("  " + line)
+            buf.clear()
+            try:
+                ser.close()
+            except Exception:
+                pass
+            print("  (USB PHY suspended for recording; waiting for COM port to disconnect & re-enumerate...)", flush=True)
+            import serial.tools.list_ports
+            t_wait_gone = time.time() + 1.5
+            while time.time() < t_wait_gone:
+                if args.port not in [p.device for p in serial.tools.list_ports.comports()]:
+                    break
+                time.sleep(0.05)
+            time.sleep(0.5)
+            ser = None
+            while time.time() < deadline and ser is None:
+                if args.port not in [p.device for p in serial.tools.list_ports.comports()]:
+                    time.sleep(0.1)
+                    continue
+                try:
+                    ser = serial.Serial(args.port, 115200, timeout=0.2, write_timeout=0.5)
+                    ser.dtr = True
+                    ser.rts = False
+                    try:
+                        ser.set_buffer_size(rx_size=4 * 1024 * 1024, tx_size=65536)
+                    except Exception:
+                        pass
+                    time.sleep(0.25)
+                    ser.write(b"G")
+                    ser.flush()
+                    reconnected = True
+                    last_ping = time.time()
+                    print(f"  (Reconnected to {args.port}; sent 'G' handshake)", flush=True)
+                except Exception:
+                    time.sleep(0.15)
+            if ser is None:
+                break
+            continue
         idx = buf.find(b"HM0360_CLIP W=")
         if idx >= 0:
             nl = buf.find(b"\n", idx)
@@ -295,7 +381,8 @@ def main() -> int:
                 body_start = nl + 1
 
     if header_match is None:
-        ser.close()
+        if ser is not None:
+            ser.close()
         print("Timed out waiting for HM0360_CLIP header.", file=sys.stderr)
         print(buf.decode("utf-8", errors="replace")[-1000:], file=sys.stderr)
         return 1

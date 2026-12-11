@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collar / Tie-Clip Body-Cam — Go-to-Market &amp; Pricing Report</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #faf5ff;
+    --slate: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .container { max-width: 1140px; margin: 0 auto; }
+
+  header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #1e3a8a 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  }
+  header .eyebrow {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #93c5fd;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #cbd5e1; max-width: 920px; font-size: 15px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; font-size: 12.5px; color: #e2e8f0; }
+  .meta-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .kpi .label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 4px; }
+  .kpi .sub { font-size: 13px; color: var(--muted); }
+  .kpi.green .value { color: var(--green); }
+  .kpi.blue .value { color: var(--accent); }
+  .kpi.purple .value { color: var(--purple); }
+  .kpi.amber .value { color: var(--amber); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  section h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+  section .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  h3 { margin: 20px 0 10px; font-size: 15px; color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    background: #f1f5f9;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.winner { background: var(--green-soft); font-weight: 600; }
+  tr.highlight { background: var(--accent-soft); font-weight: 600; }
+  tr.warn { background: var(--amber-soft); }
+  tr.subtle { background: #f8fafc; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.pass { background: #d1fae5; color: #065f46; }
+  .badge.blue { background: #dbeafe; color: #1e40af; }
+  .badge.amber { background: #fef3c7; color: #92400e; }
+  .badge.purple { background: #ede9fe; color: #5b21b6; }
+  .badge.gray { background: #e2e8f0; color: #334155; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+
+  .callout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .callout {
+    border-radius: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .callout.green { background: var(--green-soft); border-left-color: var(--green); }
+  .callout.amber { background: var(--amber-soft); border-left-color: var(--amber); }
+  .callout.purple { background: var(--purple-soft); border-left-color: var(--purple); }
+  .callout.red { background: var(--red-soft); border-left-color: var(--red); }
+  .callout.gray { background: #f8fafc; border-left-color: var(--slate); }
+  .callout h4 { margin: 0 0 6px; font-size: 14px; }
+  .callout p { margin: 0; font-size: 13.5px; color: #1e293b; }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .step {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #f8fafc;
+  }
+  .step .num {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .step h4 { margin: 0 0 4px; font-size: 13.5px; }
+  .step p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .timeline .phase {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #fff;
+    border-top: 3px solid var(--accent);
+  }
+  .timeline .phase.green { border-top-color: var(--green); }
+  .timeline .phase.amber { border-top-color: var(--amber); }
+  .timeline .phase.purple { border-top-color: var(--purple); }
+  .timeline .phase h4 { margin: 0 0 4px; font-size: 13px; }
+  .timeline .phase p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+  footer {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 32px;
+  }
+  .note {
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">Commercial Strategy · December 2026</div>
+    <h1>Collar / Tie-Clip Body-Cam — Go-to-Market &amp; Pricing Report</h1>
+    <p>
+      Recommended path to market for the Himax <code>HX6538</code> + <code>HM0360</code> + <code>ESP32-C3</code> continuous VGA collar/tie camera:
+      self-fund the working prototype, run <strong>SBIR in parallel</strong> for R&amp;D de-risking, use
+      <strong>Kickstarter later as pre-orders</strong> (not first capital), and price the premium metal version around
+      <strong>$279–$349 DTC</strong>. Year-1 volume plan: cash around <strong>~400–600 units</strong>; treat
+      <strong>1,000 @ ~$300</strong> as a stretch, not the base case.
+    </p>
+    <div class="meta-row">
+      <span class="meta-pill">Architecture: HX6538 + HM0360 DVP + C3</span>
+      <span class="meta-pill">Target Retail: $279–$349 DTC</span>
+      <span class="meta-pill">Year-1 Plan: 400–600 base · 1,000 stretch</span>
+      <span class="meta-pill">Funding: Self + SBIR → Kickstarter</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi blue">
+      <div class="label">Recommended DTC Price</div>
+      <div class="value">$279 – $349</div>
+      <div class="sub">Premium metal + RF window · sweet spot ~$299</div>
+    </div>
+    <div class="kpi green">
+      <div class="label">Asia PCBA @ 1k (ex-case)</div>
+      <div class="value">$23 – $31</div>
+      <div class="sub">HX6538 + C3 turnkey · US CM $40–$48</div>
+    </div>
+    <div class="kpi amber">
+      <div class="label">Year-1 Volume (Planning)</div>
+      <div class="value">400 – 600</div>
+      <div class="sub">1,000 @ $300 = stretch / campaign upside</div>
+    </div>
+    <div class="kpi purple">
+      <div class="label">Gross @ 1k × $299</div>
+      <div class="value">~$300k</div>
+      <div class="sub">Contribution after COGS/ads/returns often much tighter</div>
+    </div>
+  </div>
+
+  <!-- 1. VERDICT -->
+  <section>
+    <h2>1. Critical Verdict: Can You Sell 1,000 @ ~$300?</h2>
+    <p class="lead">
+      <strong>Possible, not the base case.</strong> A new brand selling a discreet wearable recorder at $300 faces
+      category stigma, high CAC, and “why not my phone?” objections. Plan inventory and cash for
+      <strong>400–600</strong>; only commit to ~1,000 units after waitlist / Kickstarter soft commitment.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%;">Outcome</th>
+          <th style="width:18%;">Year-1 Units</th>
+          <th style="width:60%;">Honest Assessment</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="winner">
+          <td><strong>Base plan</strong></td>
+          <td class="num"><strong>400 – 600</strong></td>
+          <td>Plausible with a working demo, sharp positioning, and a decent campaign. Use this for tooling cash &amp; inventory buys.</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>Stretch goal</strong></td>
+          <td class="num"><strong>~1,000</strong></td>
+          <td>Requires strong creative, clear non-creepy job-to-be-done, early email waitlist, and low-friction trust. Treat as upside, not forecast.</td>
+        </tr>
+        <tr>
+          <td><strong>Conservative</strong></td>
+          <td class="num">200 – 400</td>
+          <td>Soft launch / friends &amp; niche only; still useful for learning returns and RF field issues.</td>
+        </tr>
+        <tr class="warn">
+          <td><strong>Cold launch risk</strong></td>
+          <td class="num">&lt; 300</td>
+          <td>No audience, vague “jewelry that records” pitch, mediocre video → 1,000 is unlikely.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-grid">
+      <div class="callout red">
+        <h4>Headwinds at $300</h4>
+        <p>
+          Spy-cam stigma · unclear buyer persona · considered purchase vs phone/GoPro · CAC often $80–$150 on Meta ·
+          FCC/SAR delays · 10–20% wearable return rates · all-party consent states scare buyers if messaging is weak.
+        </p>
+      </div>
+      <div class="callout green">
+        <h4>What Makes 1,000 Plausible</h4>
+        <p>
+          Working prototype video (8&nbsp;h + clean audio + one-button) · crisp niche (work diary / incident buffer / field pro) ·
+          jewelry-grade ID · waitlist before Kickstarter · visible “not spy” cue · packaging that feels premium.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. FUNDING PATH -->
+  <section>
+    <h2>2. Funding Path: Self-Fund → SBIR → Kickstarter</h2>
+    <p class="lead">
+      Do <strong>not</strong> use Kickstarter as first money. Self-fund a working unit, apply for SBIR in parallel for
+      R&amp;D (power, RF with metal window, acoustics, firmware), then crowdfund pre-orders after a polished demo.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%;">Source</th>
+          <th style="width:28%;">Pays For</th>
+          <th style="width:28%;">Usually Does <em>Not</em> Pay</th>
+          <th style="width:26%;">Timing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="winner">
+          <td><strong>Self-fund</strong></td>
+          <td>EVBs, first PCBAs, MJF shells, PPK2 benches, early firmware</td>
+          <td>Full production molds at scale</td>
+          <td><span class="badge pass">Now → first working units</span></td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>SBIR / STTR</strong></td>
+          <td>Prototype R&amp;D, chamber/RF/SAR exploratory tests, engineering labor, materials</td>
+          <td>Production tooling, marketing, most patent costs (agency-dependent; NSF generally blocks patents as direct/indirect)</td>
+          <td><span class="badge blue">Apply in parallel</span><br>NSF Phase I up to ~$305k · Phase II up to ~$1.25M</td>
+        </tr>
+        <tr>
+          <td><strong>Kickstarter / Indiegogo</strong></td>
+          <td>Pre-orders, demand proof, early inventory cash</td>
+          <td>Fixing unfinished RF/compliance on backers’ calendars</td>
+          <td><span class="badge amber">After working demo + compliance path</span></td>
+        </tr>
+        <tr>
+          <td><strong>Angel / raise / fee</strong></td>
+          <td>Hard tooling, FCC/CE full cert, inventory, patents</td>
+          <td>—</td>
+          <td><span class="badge purple">With waitlist or campaign traction</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Recommended Sequence</h3>
+    <div class="timeline">
+      <div class="phase green">
+        <h4>1. Prototype</h4>
+        <p>Self-fund HX6538 + HM0360 DVP + C3. Prove 8&nbsp;h, JPEG buffer, mics, one-button UX.</p>
+      </div>
+      <div class="phase">
+        <h4>2. SBIR</h4>
+        <p>File Project Pitch / topic match while hardware continues. Don’t wait on the award to build.</p>
+      </div>
+      <div class="phase amber">
+        <h4>3. Soft tools + ID</h4>
+        <p>Metal front + ceramic/glass RF window, clip/magnet mount, luxury button, packaging.</p>
+      </div>
+      <div class="phase purple">
+        <h4>4. Pre-order</h4>
+        <p>Kickstarter / DTC waitlist with working unit, ship estimate, FCC plan disclosed.</p>
+      </div>
+      <div class="phase">
+        <h4>5. Production</h4>
+        <p>Hard tooling + full cert from campaign proceeds + raise / SBIR fee.</p>
+      </div>
+    </div>
+
+    <p class="note">
+      SBIR allowability is agency- and Phase-specific. Prototype boards/enclosures and technical RF testing are usually
+      easier to justify than production injection molds or Amazon go-to-market certification framed only as sales enablement.
+    </p>
+  </section>
+
+  <!-- 3. PRICING -->
+  <section>
+    <h2>3. Retail Pricing &amp; COGS Ladder</h2>
+    <p class="lead">
+      Grounded in ~1k Asia PCBA of <strong>$23–$31</strong> (HX6538 + C3), plus battery, enclosure, packaging, test, and
+      amortized logistics. Target roughly <strong>3–4× landed COGS</strong> for DTC; closer to <strong>5×</strong> if you rely on Amazon/retail.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%;">Build Tier</th>
+          <th class="num" style="width:18%;">Est. Landed COGS @ 1k</th>
+          <th class="num" style="width:18%;">Suggested DTC Retail</th>
+          <th style="width:42%;">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Plastic / utilitarian</strong></td>
+          <td class="num">~$40 – $60</td>
+          <td class="num">$149 – $199</td>
+          <td>Competes with cheap cams; weak for jewelry positioning. Avoid as hero SKU.</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>Premium metal + RF window</strong> <span class="badge pass">Recommended</span></td>
+          <td class="num">~$70 – $110</td>
+          <td class="num"><strong>$279 – $349</strong></td>
+          <td>Sweet spot ~<strong>$299</strong>. Luxury clip without entering “status jewelry” territory.</td>
+        </tr>
+        <tr>
+          <td><strong>Ultra jewelry (sapphire / gold PVD)</strong></td>
+          <td class="num">~$120 – $180</td>
+          <td class="num">$399 – $499</td>
+          <td>Smaller conversion; higher margin; harder ads CAC payback.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-grid">
+      <div class="callout green">
+        <h4>Why ~$299 (not $99 or $499)</h4>
+        <p>
+          $99 trains “disposable spy cam.” $499 needs brand equity you don’t have yet. $279–$349 matches premium wearable
+          accessories and funds metal enclosure, RF work, support, and returns without looking like gadget junk.
+        </p>
+      </div>
+      <div class="callout amber">
+        <h4>Channel Math</h4>
+        <p>
+          DTC: aim 3–4× COGS. Amazon: fees ~15% + returns → need closer to 5×. Don’t open Amazon until FCC ID, reviews,
+          and return process are solid. Year 1 = own site + Kickstarter first.
+        </p>
+      </div>
+    </div>
+
+    <h3>Illustrative Unit Economics (Premium SKU @ $299, 1k Asia Build)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th class="num">Per Unit (order-of-magnitude)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>DTC price</td>
+          <td class="num">$299</td>
+        </tr>
+        <tr>
+          <td>Landed hardware COGS (PCBA + batt + metal case + pack)</td>
+          <td class="num">~$80 – $110</td>
+        </tr>
+        <tr>
+          <td>Shipping / payment / fulfillment (avg)</td>
+          <td class="num">~$15 – $30</td>
+        </tr>
+        <tr>
+          <td>Ads / CAC (if paid; highly variable)</td>
+          <td class="num">~$50 – $120</td>
+        </tr>
+        <tr>
+          <td>Returns / DOA reserve (~10–15%)</td>
+          <td class="num">~$20 – $40</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>Contribution before salary / tooling amortization</strong></td>
+          <td class="num"><strong>Often ~$40 – $120</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Figures are planning estimates from existing PCBA/enclosure reports, not quotes. Kickstarter organic demand
+      (lower CAC) materially improves contribution versus pure paid ads.
+    </p>
+  </section>
+
+  <!-- 4. YEAR 1 GTM -->
+  <section>
+    <h2>4. Year-1 Go-to-Market Shape</h2>
+    <p class="lead">
+      Position as a <strong>jewelry-grade collar/tie camera</strong> for professionals who want discreet, all-day,
+      hands-free capture with a 10–15&nbsp;s pre-roll — <em>not</em> a spy cam and not a police bodycam.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">Element</th>
+          <th style="width:80%;">Year-1 Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Positioning</strong></td>
+          <td>Personal clip button with context buffer · work diary / incident capture · premium materials. Avoid “undetectable / secret record anyone.”</td>
+        </tr>
+        <tr>
+          <td><strong>Primary channels</strong></td>
+          <td>Own website + Kickstarter/Indiegogo. Build email waitlist before launch.</td>
+        </tr>
+        <tr>
+          <td><strong>Secondary</strong></td>
+          <td>Amazon only after FCC ID, reviews, and returns playbook. No big-box retail in year 1.</td>
+        </tr>
+        <tr>
+          <td><strong>Proof assets</strong></td>
+          <td>Demo: 8&nbsp;h runtime, clean stereo audio, one-button save, clip + magnet wear, jewelry close-ups.</td>
+        </tr>
+        <tr>
+          <td><strong>Compliance gate</strong></td>
+          <td>FCC intentional radiator (or modular path) + Part 15B; body-worn RF/SAR as required; battery docs for marketplace.</td>
+        </tr>
+        <tr>
+          <td><strong>Support / trust</strong></td>
+          <td>Local buffer + phone offload by default; clear privacy story; first-run legal notice (audio consent varies by state).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h4>Niche wedge</h4>
+        <p>Pick one sharp buyer (field pro, journalist, creator, caregiver documenting incidents) before “everyone.”</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h4>Waitlist</h4>
+        <p>Landing page + prototype teaser. Aim for hundreds of emails before crowdfunding.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h4>Campaign</h4>
+        <p>Kickstarter with working unit, ship date honesty, compliance status, retail ~$299.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h4>Fulfill</h4>
+        <p>Buy inventory against pledges. Plan 400–600; scale to 1k only if demand covers it.</p>
+      </div>
+      <div class="step">
+        <div class="num">5</div>
+        <h4>Iterate</h4>
+        <p>Use returns + RF/audio field data for Rev 2; then consider Amazon.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. LEGAL / RECORDING (BRIEF) -->
+  <section>
+    <h2>5. Recording / Consent — Product Implications (Not Legal Advice)</h2>
+    <p class="lead">
+      Continuous capture into a RAM ring buffer that only <strong>persists on button press</strong> is good UX and messaging,
+      but it is <strong>not</strong> a clean legal shield. Audio consent (one-party vs all-party states), expectation of privacy,
+      and covert-use perception still apply. Counsel should review before sale.
+    </p>
+
+    <div class="callout-grid">
+      <div class="callout amber">
+        <h4>Design choices that reduce risk</h4>
+        <p>
+          Visible arming cue / soft LED · clear Off / Armed / Saving states · short pre-roll · local storage by default ·
+          first-run + packaging “check local law” notice · never market as undetectable spy gear.
+        </p>
+      </div>
+      <div class="callout gray">
+        <h4>Phone comparison</h4>
+        <p>
+          Phones and bodycams also record. Legal core is mostly place + audio consent + privacy expectation — not device brand.
+          A jewelry form factor with less notice still raises covert-use / platform / trust risk even when statutes look similar on paper.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. ONE-PAGE SUMMARY -->
+  <section>
+    <h2>6. One-Page Summary</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Decision</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="winner">
+          <td><strong>Funding</strong></td>
+          <td>Self-fund prototype + SBIR in parallel; Kickstarter for pre-orders after demo works.</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>Retail price</strong></td>
+          <td>Premium metal SKU <strong>$279–$349</strong> (aim ~$299 DTC).</td>
+        </tr>
+        <tr class="winner">
+          <td><strong>Year-1 volume</strong></td>
+          <td>Plan <strong>400–600</strong>; treat <strong>1,000 @ $300</strong> as stretch after demand proof.</td>
+        </tr>
+        <tr>
+          <td><strong>Channels</strong></td>
+          <td>DTC + Kickstarter year 1; Amazon later post-cert and reviews.</td>
+        </tr>
+        <tr>
+          <td><strong>Positioning</strong></td>
+          <td>Jewelry-grade personal capture with pre-roll — not spy, not police bodycam.</td>
+        </tr>
+        <tr>
+          <td><strong>Architecture lock</strong></td>
+          <td>Stay on Himax <code>HX6538</code> + <code>HM0360</code> DVP + sleeping <code>ESP32-C3</code> for 8&nbsp;h on ~100&nbsp;mAh.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    Go-to-Market &amp; Pricing Report · Workspace <code>c:\Users\bradf\ov3660</code> · Companion to
+    <code>pcba_cost_and_tieclip_layout_report.html</code>, <code>enclosure_and_ux_design_report.html</code>,
+    <code>power_architecture_report.html</code>, and <code>himax_bodycam_architecture_report.html</code>.
+    Estimates only — not financial, legal, or investment advice. Confirm SBIR rules with the target agency solicitation
+    and recording/privacy rules with qualified counsel.
+  </footer>
+
+</div>
+</body>
+</html>

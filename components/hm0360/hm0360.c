@@ -65,8 +65,8 @@ static const hm0360_reg_t s_bayer_qvga[] = {
     {0x103E, 0xCC},
     {0x103F, 0xE6},
 
-    /* Clock setup for 8 MHz XCLK (in 6-24 MHz spec): PCLKO /2, CLK_TB /2 (for QVGA). */
-    {0x0300, 0x09},
+    /* Clock setup for 8 MHz XCLK (in 6-24 MHz spec): CLK_I2C /8, PCLKO /2, CLK_TB /2 (for QVGA). */
+    {0x0300, 0x39},
     {0x0301, 0x0A},
     {0x0302, 0x68}, /* 8 MHz reference divided to 1 MHz */
 
@@ -315,23 +315,22 @@ static const hm0360_reg_t s_bayer_qvga[] = {
 
 static const hm0360_reg_t s_vga_timing[] = {
     /*
-     * VGA 640x480 @ 20.0 fps with 16 MHz XCLK ("race-to-sleep" long V-blank):
-     *   - 480 active rows burst out in ~23 ms, leaving ~27 ms V-blank so AVDD
-     *     drops from ~2.5 mA -> ~310 uA (saving ~3.3 mW vs 8 MHz XCLK) while
-     *     preserving full 50 ms AE headroom and zero image degradation.
-     *   - 0x0300=0x38 sets CLK_I2C /8 (saves ~0.2 mW on DVDD), PCLKO /2, CLK_TB /1.
+     * VGA 640x480 @ 20.0 fps with 10 MHz XCLK (40 MHz XTAL / 4, no BBPLL needed):
+     *   - 10 MB/s DVP stream fits cleanly in 40 MHz XTAL Octal PSRAM DMA bandwidth
+     *     while allowing ESP32-S3 to shut off its 480 MHz BBPLL (~63 mW vs ~124 mW).
+     *   - 0x0300=0x38 sets CLK_I2C /8, PCLKO /2, CLK_TB /1.
      */
     {0x0300, 0x38},
-    {0x0340, 0x04}, /* frame length 0x0412 (1042) -> 16e6 / (1042 * 768) = 19.99 fps */
-    {0x0341, 0x12},
+    {0x0340, 0x02}, /* frame length 0x028B (651) -> 10e6 / (651 * 768) = 20.00 fps */
+    {0x0341, 0x8B},
     {0x0342, 0x03}, /* line length 0x0300 (768) */
     {0x0343, 0x00},
-    {0x3502, 0x04}, /* Context-A mirror of frame length */
-    {0x3503, 0x12},
+    {0x3502, 0x02}, /* Context-A mirror of frame length */
+    {0x3503, 0x8B},
     {0x3504, 0x03}, /* Context-A mirror of line length */
     {0x3505, 0x00},
-    {0x2029, 0x04}, /* max integration 0x040E (1038 lines, ~50 ms headroom) */
-    {0x202A, 0x0E},
+    {0x2029, 0x02}, /* max integration 0x0287 (647 lines, ~50 ms headroom) */
+    {0x202A, 0x87},
     {0x0380, 0x00}, /* H subsample off */
     {0x0381, 0x00}, /* V subsample off */
     {0x0382, 0x00}, /* no binning */
